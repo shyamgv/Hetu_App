@@ -26,7 +26,9 @@ jest.mock('../src/services/auth.service', () => ({
     getMe: jest.fn(),
   },
 }));
-jest.mock('../src/services/onboarding.service', () => ({ OnboardingService: { getProfile: jest.fn() } }));
+jest.mock('../src/services/onboarding.service', () => ({
+  OnboardingService: { getProfile: jest.fn(), getPersonality: jest.fn() },
+}));
 jest.mock('../src/services/chat.service', () => ({ ChatService: { endConversation: jest.fn() } }));
 jest.mock('../src/services/usage.service', () => ({ UsageService: { getToday: jest.fn() } }));
 
@@ -62,6 +64,7 @@ const state = () => useAuthStore.getState();
 beforeEach(() => {
   jest.resetAllMocks();
   (OnboardingService.getProfile as jest.Mock).mockResolvedValue({});
+  (OnboardingService.getPersonality as jest.Mock).mockResolvedValue({ sattva: 0, rajas: 0, tamas: 0, dominant_guna: null, traits: null });
   (UsageService.getToday as jest.Mock).mockResolvedValue({ plan: 'free' });
   auth.signOut.mockResolvedValue(undefined);
   auth.resendSignUpCode.mockResolvedValue(undefined);

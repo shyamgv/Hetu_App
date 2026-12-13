@@ -11,19 +11,35 @@ jest.mock('../src/services/chat.service', () => ({
     sendMessage: jest.fn(),
     editLastMessage: jest.fn(),
     getConversation: jest.fn(),
+    endConversation: jest.fn(),
   },
+}));
+jest.mock('../src/services/onboarding.service', () => ({
+  OnboardingService: { getPersonality: jest.fn() },
 }));
 jest.mock('../src/store/usage.store', () => ({
   useUsageStore: { getState: () => ({ refresh: jest.fn() }) },
 }));
 
 import { ChatService } from '../src/services/chat.service';
+import { OnboardingService } from '../src/services/onboarding.service';
+import { useProfileStore } from '../src/store/profile.store';
 import { SQLiteService } from '../src/db/sqlite';
 import { takeFreshMessage, useChatStore } from '../src/store/chat.store';
 import type { ConversationOut, MessageOut } from '../src/types/api.types';
 
 const service = ChatService as jest.Mocked<typeof ChatService>;
 const sqlite = SQLiteService as jest.Mocked<typeof SQLiteService>;
+const onboarding = OnboardingService as jest.Mocked<typeof OnboardingService>;
+const scores = (sattva: number, rajas: number, tamas: number) => ({
+  sattva,
+  rajas,
+  tamas,
+  dominant_guna: sattva + rajas + tamas > 0 ? 'rajas' : null,
+  traits: null,
+});
+/** Let background promises (the score refreshes) settle. */
+const flush = () => new Promise((r) => setTimeout(r, 0));
 const state = () => useChatStore.getState();
 
 const conversation = (id = 'c1'): ConversationOut => ({
@@ -58,7 +74,9 @@ function deferred<T>() {
 
 beforeEach(() => {
   jest.resetAllMocks();
-  useChatStore.setState({ conversations: [], defaultUseHetuEngine: true });
+  useChatStore.setState({ conversations: [] });
+  useProfileStore.setState({ personality: null });
+  onboarding.getPersonality.mockRejectedValue(offlineError()); // scores stay unknown unless a test says otherwise
   state().startDraft();
 });
 
@@ -101,6 +119,61 @@ describe('a new conversation', () => {
 
     expect(service.startConversation).toHaveBeenCalledTimes(1);
     expect(state().messages).toHaveLength(4);
+  });
+});
+
+describe('the use_engine flag', () => {
+  beforeEach(() => {
+    service.startConversation.mockResolvedValue(conversation());
+    service.sendMessage.mockResolvedValue(reply());
+  });
+  const sentFlag = () => service.sendMessage.mock.calls[0][2];
+
+  it('is false for a user without Guna scores, who skipped the quiz', async () => {
+    useProfileStore.setState({ personality: scores(0, 0, 0) });
+    await state().sendMessage('hi');
+    expect(sentFlag()).toBe(false);
+  });
+
+  it('is true once the user has scores', async () => {
+    useProfileStore.setState({ personality: scores(30, 50, 20) });
+    await state().sendMessage('hi');
+    expect(sentFlag()).toBe(true);
+  });
+
+  it('is true, leaving it to the backend, while the scores are unknown', async () => {
+    await state().sendMessage('hi');
+    expect(sentFlag()).toBe(true);
+  });
+
+  it('turns true after a reply once the server has analysed a conversation', async () => {
+    useProfileStore.setState({ personality: scores(0, 0, 0) });
+    onboarding.getPersonality.mockResolvedValue(scores(30, 50, 20));
+
+    await state().sendMessage('first');
+    await flush();
+    await state().sendMessage('second');
+
+    expect(service.sendMessage.mock.calls.map((c) => c[2])).toEqual([false, true]);
+  });
+
+  it('does not look the scores up again once the user has them', async () => {
+    useProfileStore.setState({ personality: scores(30, 50, 20) });
+    onboarding.getPersonality.mockClear(); // the beforeEach draft looked, while the scores were unknown
+    await state().sendMessage('hi');
+    state().startDraft();
+    expect(onboarding.getPersonality).not.toHaveBeenCalled();
+  });
+
+  it('reloads the scores when a conversation is ended', async () => {
+    useProfileStore.setState({ personality: scores(0, 0, 0) });
+    service.endConversation.mockResolvedValue(undefined);
+    onboarding.getPersonality.mockResolvedValue(scores(30, 50, 20));
+
+    await state().endConversation('c1');
+    await flush();
+
+    expect(useProfileStore.getState().personality?.rajas).toBe(50);
   });
 });
 

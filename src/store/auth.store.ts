@@ -74,7 +74,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
   async function clearLocalSession() {
     await AuthService.signOut().catch(() => {});
     SQLiteService.clearAllData();
-    useChatStore.getState().setDefaultUseHetuEngine(true);
     useChatStore.setState({
       conversations: [],
       activeConversation: null,
@@ -95,10 +94,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
       SQLiteService.saveUser(user);
       set({ user, isOffline: false });
 
-      // Pre-fetch and cache profile details and today's usage
+      // Pre-fetch and cache profile details, Guna scores (they decide use_engine) and today's usage
       OnboardingService.getProfile()
         .then((prof) => SQLiteService.saveProfile(prof))
         .catch(() => {});
+      useProfileStore.getState().loadPersonality();
       useUsageStore.getState().refresh();
       return user;
     } catch (e) {
@@ -136,6 +136,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           OnboardingService.getProfile()
             .then((prof) => SQLiteService.saveProfile(prof))
             .catch(() => {});
+          useProfileStore.getState().loadPersonality();
           useUsageStore.getState().refresh();
         } catch (error: any) {
           console.log('[Auth] getMe failed', { status: error?.response?.status });

@@ -3,8 +3,32 @@ import axios from 'axios';
 import { ChatService } from '../services/chat.service';
 import { SQLiteService } from '../db/sqlite';
 import { useUsageStore } from './usage.store';
+import { hasGunaScores, useProfileStore } from './profile.store';
 import { isNetworkError, parseApiError, quotaMessage } from '../utils/errors';
 import type { ConversationOut, MessageOut } from '../types/api.types';
+
+/**
+ * The use_engine flag for a message: whether this user is ready for the Hetu Engine
+ * (the deep, causal path). The backend still sends simple messages ("hi", "thanks") down
+ * the light path on its own, so this only says whether deep replies are possible yet.
+ *
+ * A user who skipped the quiz has no Guna scores until one of their conversations has been
+ * analysed, so they get light replies until then. If the scores haven't loaded (offline, or
+ * still loading), let the backend decide.
+ */
+export function engineFlag(): boolean {
+  const { personality } = useProfileStore.getState();
+  return personality === null ? true : hasGunaScores(personality);
+}
+
+/**
+ * While the user has no scores, look again: the server analyses a conversation 30 minutes
+ * after its last message without telling the app.
+ */
+function refreshScoresIfMissing() {
+  const profile = useProfileStore.getState();
+  if (!hasGunaScores(profile.personality)) profile.loadPersonality();
+}
 
 /** What went wrong with a send/edit, so the screen can describe it. */
 export type ChatErrorKind = 'offline' | 'quota' | 'busy' | 'failed';
@@ -70,13 +94,11 @@ interface ChatState {
   /** Set when the conversation list couldn't be loaded */
   error: string | null;
   errorKind: ChatErrorKind | null;
-  defaultUseHetuEngine: boolean;
 
   // Actions
   loadConversations: () => Promise<void>;
   /** Opens an empty conversation; it's created on the server with the first message. */
   startDraft: () => void;
-  setDefaultUseHetuEngine: (v: boolean) => void;
   loadConversation: (id: string) => Promise<void>;
   deleteConversation: (id: string) => Promise<void>;
   sendMessage: (content: string, useEngine?: boolean) => Promise<void>;
@@ -145,7 +167,6 @@ export const useChatStore = create<ChatState>((set, get) => {
     isLoading: false,
     error: null,
     errorKind: null,
-    defaultUseHetuEngine: true,
 
     loadConversations: async () => {
       // 1. Read from SQLite immediately for instant offline render
@@ -187,9 +208,8 @@ export const useChatStore = create<ChatState>((set, get) => {
       currentAbortController?.abort();
       currentAbortController = null;
       set({ activeConversation: null, messages: [], isSending: false, isLoading: false });
+      refreshScoresIfMissing();
     },
-
-    setDefaultUseHetuEngine: (v: boolean) => set({ defaultUseHetuEngine: v }),
 
     loadConversation: async (id) => {
       const mySession = ++session;
@@ -243,7 +263,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     sendMessage: async (content, useEngine?: boolean) => {
       if (get().isSending) return;
       const mySession = session;
-      const useHetu = typeof useEngine === 'boolean' ? useEngine : get().defaultUseHetuEngine;
+      const useHetu = typeof useEngine === 'boolean' ? useEngine : engineFlag();
 
       // Shown straight away; it stays (marked failed) if it can't be delivered
       const userMsg: ChatMessage = {
@@ -270,6 +290,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         freshMessageIds.add(aiMsg.id);
         setIfCurrent(mySession, (s) => ({ messages: [...s.messages, aiMsg], isSending: false }));
         useUsageStore.getState().refresh();
+        refreshScoresIfMissing();
       } catch (e: unknown) {
         const failure = describeFailure(e, "Couldn't send");
         setIfCurrent(mySession, (s) => ({
@@ -298,7 +319,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       set({ messages: [...messages.slice(0, lastUserIdx), updatedUserMsg], isSending: true });
 
       try {
-        const useHetu = typeof useEngine === 'boolean' ? useEngine : get().defaultUseHetuEngine;
+        const useHetu = typeof useEngine === 'boolean' ? useEngine : engineFlag();
         const aiMsg = await ChatService.editLastMessage(activeConversation.id, content, useHetu, {
           signal: controller.signal,
         });
@@ -389,9 +410,8 @@ export const useChatStore = create<ChatState>((set, get) => {
       } catch (e) {
         console.warn('[Chat] Failed to end conversation:', e);
       } finally {
-        // Reset the engine flag back to its normal default once a conversation
-        // has ended, regardless of whether it was skipped-quiz or not.
-        set({ defaultUseHetuEngine: true });
+        // Ending runs the Guna analysis right away: pick up the new scores
+        useProfileStore.getState().loadPersonality();
       }
     },
   };

@@ -6,7 +6,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../src/components/ui/Button';
 import { Colors } from '../../src/constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../src/constants/layout';
-import { useChatStore } from '../../src/store/chat.store';
 import { useAuthStore } from '../../src/store/auth.store';
 import { SQLiteService } from '../../src/db/sqlite';
 import { OnboardingService } from '../../src/services/onboarding.service';
@@ -19,10 +18,9 @@ const TRUST_POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
 
 export default function ChooseHowToStart() {
   const router = useRouter();
-  const setDefaultUseHetuEngine = useChatStore((s) => s.setDefaultUseHetuEngine);
-
+  // Skipping leaves the user without Guna scores, so chat stays on the light path until their
+  // first conversation has been analysed (see engineFlag in the chat store)
   function skipQuiz() {
-    setDefaultUseHetuEngine(false);
     // Mark user as having completed onboarding locally so the app doesn't show welcome again
     const currentUser = useAuthStore.getState().user;
     if (currentUser) {
@@ -86,10 +84,7 @@ export default function ChooseHowToStart() {
           <View style={styles.buttons}>
             <Button
               label="Jump start with quick questions"
-              onPress={() => {
-                setDefaultUseHetuEngine(true);
-                router.push('/(onboarding)/quiz');
-              }}
+              onPress={() => router.push('/(onboarding)/quiz')}
               style={{ marginBottom: Spacing.sm }}
             />
             <Button label="Skip quiz — start chatting" variant="ghost" onPress={skipQuiz} />
