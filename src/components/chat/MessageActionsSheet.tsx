@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -9,6 +9,9 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/lay
 import type { ChatMessage } from '../../store/chat.store';
 import { haptic } from '../../utils/haptics';
 import { showToast } from '../ui/Toast';
+
+// A short, plain slide up: no spring, so the sheet doesn't bounce before it settles
+const sheetEntering = SlideInDown.duration(180).easing(Easing.out(Easing.cubic));
 
 interface MessageActionsSheetProps {
   /** The long-pressed message; null when closed */
@@ -45,7 +48,7 @@ export function MessageActionsSheet({ message, canEdit, onEdit, onClose }: Messa
 
       {mode === 'menu' ? (
         <Animated.View
-          entering={SlideInDown.springify().damping(20)}
+          entering={sheetEntering}
           style={[styles.sheet, { paddingBottom: insets.bottom + Spacing.md }]}
         >
           <View style={styles.handle} />
@@ -67,7 +70,7 @@ export function MessageActionsSheet({ message, canEdit, onEdit, onClose }: Messa
         </Animated.View>
       ) : (
         <Animated.View
-          entering={SlideInDown.springify().damping(20)}
+          entering={sheetEntering}
           style={[styles.sheet, styles.selectSheet, { paddingBottom: insets.bottom + Spacing.md, marginTop: insets.top + Spacing.xxl }]}
         >
           <View style={styles.selectHeader}>
