@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,14 +9,18 @@ import {
   Text,
   View,
 } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { CHECKIN_PRESETS, formatCheckInTime } from '../../services/dailyCheckIn';
+import { TimeWheelPicker } from './TimeWheelPicker';
 import { PressableScale } from '../ui/PressableScale';
 import { haptic } from '../../utils/haptics';
 import { Colors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+
+// Short, plain slide up: no spring, so the sheet opens calmly without shaking or bouncing
+const sheetEntering = SlideInDown.duration(220).easing(Easing.out(Easing.cubic));
 
 interface CheckInTimeModalProps {
   visible: boolean;
@@ -59,8 +63,12 @@ function to24Hour(hour12: number, isPM: boolean): number {
   return hour12 === 12 ? 0 : hour12;
 }
 
-export function CheckInTimeModal({
-  visible,
+export function CheckInTimeModal(props: CheckInTimeModalProps) {
+  if (!props.visible) return null;
+  return <CheckInTimeModalContent {...props} />;
+}
+
+function CheckInTimeModalContent({
   initialHour,
   initialMinute,
   confirmLabel,
@@ -73,34 +81,24 @@ export function CheckInTimeModal({
   const [minute, setMinute] = useState(initialMinute);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (visible) {
-      setHour(initialHour);
-      setMinute(initialMinute);
-      setSaving(false);
-    }
-  }, [visible, initialHour, initialMinute]);
-
   const { hour12, isPM } = to12Hour(hour);
 
-  function stepHour(delta: number) {
-    haptic.selection();
-    setHour((h) => (h + delta + 24) % 24);
-  }
+  const handleHour12Change = useCallback((nextHour12: number) => {
+    setHour((prev) => to24Hour(nextHour12, prev >= 12));
+  }, []);
 
-  function stepMinute(delta: number) {
-    haptic.selection();
-    setMinute((m) => {
-      const snapped = m % 5 === 0 ? m : Math.round(m / 5) * 5;
-      return (snapped + delta + 60) % 60;
+  const handleMinuteChange = useCallback((nextMinute: number) => {
+    setMinute(nextMinute);
+  }, []);
+
+  const handlePeriodChange = useCallback((pm: boolean) => {
+    setHour((prev) => {
+      const current = to12Hour(prev);
+      if (current.isPM === pm) return prev;
+      haptic.selection();
+      return to24Hour(current.hour12, pm);
     });
-  }
-
-  function setPeriod(pm: boolean) {
-    if (pm === isPM) return;
-    haptic.selection();
-    setHour(to24Hour(hour12, pm));
-  }
+  }, []);
 
   function selectPreset(presetHour: number, presetMinute: number) {
     haptic.selection();
@@ -120,8 +118,6 @@ export function CheckInTimeModal({
     }
   }
 
-  if (!visible) return null;
-
   const formatted = formatCheckInTime(hour, minute);
   const buttonText = confirmLabel ?? (saveOnly ? `Save ${formatted}` : `Set for ${formatted}`);
 
@@ -129,7 +125,7 @@ export function CheckInTimeModal({
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
       <Animated.View
-        entering={SlideInDown.springify().damping(22)}
+        entering={sheetEntering}
         style={[styles.card, { paddingBottom: insets.bottom + Spacing.lg }]}
       >
         <View style={styles.handle} />
@@ -143,10 +139,13 @@ export function CheckInTimeModal({
           {CHECKIN_PRESETS.map((preset) => {
             const active = hour === preset.hour && minute === preset.minute;
             return (
-              <PressableScale
+              <Pressable
                 key={preset.id}
-                scaleTo={0.96}
-                style={[styles.presetChip, active && styles.presetChipActive]}
+                style={({ pressed }) => [
+                  styles.presetChip,
+                  active && styles.presetChipActive,
+                  pressed && styles.presetChipPressed,
+                ]}
                 onPress={() => selectPreset(preset.hour, preset.minute)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
@@ -164,45 +163,20 @@ export function CheckInTimeModal({
                     {formatCheckInTime(preset.hour, preset.minute)}
                   </Text>
                 </View>
-              </PressableScale>
+              </Pressable>
             );
           })}
         </View>
 
-        {/* Fine-tune steppers */}
-        <View style={styles.pickerRow}>
-          <StepperColumn
-            label="Hour"
-            value={String(hour12)}
-            onUp={() => stepHour(1)}
-            onDown={() => stepHour(-1)}
-          />
-          <Text style={styles.colon}>:</Text>
-          <StepperColumn
-            label="Minute"
-            value={String(minute).padStart(2, '0')}
-            onUp={() => stepMinute(5)}
-            onDown={() => stepMinute(-5)}
-          />
-          <View style={styles.periodCol}>
-            <Pressable
-              style={[styles.periodBtn, !isPM && styles.periodBtnActive]}
-              onPress={() => setPeriod(false)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: !isPM }}
-            >
-              <Text style={[styles.periodText, !isPM && styles.periodTextActive]}>AM</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.periodBtn, isPM && styles.periodBtnActive]}
-              onPress={() => setPeriod(true)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isPM }}
-            >
-              <Text style={[styles.periodText, isPM && styles.periodTextActive]}>PM</Text>
-            </Pressable>
-          </View>
-        </View>
+        {/* Responsive wheel time picker */}
+        <TimeWheelPicker
+          hour12={hour12}
+          minute={minute}
+          isPM={isPM}
+          onHour12Change={handleHour12Change}
+          onMinuteChange={handleMinuteChange}
+          onPeriodChange={handlePeriodChange}
+        />
 
         <PressableScale
           style={[styles.confirmBtn, saving && styles.confirmBtnDisabled]}
@@ -217,49 +191,11 @@ export function CheckInTimeModal({
           )}
         </PressableScale>
 
-        <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button">
           <Text style={styles.cancelText}>Cancel</Text>
         </Pressable>
       </Animated.View>
     </Modal>
-  );
-}
-
-function StepperColumn({
-  label,
-  value,
-  onUp,
-  onDown,
-}: {
-  label: string;
-  value: string;
-  onUp: () => void;
-  onDown: () => void;
-}) {
-  return (
-    <View style={styles.stepperCol}>
-      <PressableScale
-        scaleTo={0.9}
-        style={styles.stepBtn}
-        onPress={onUp}
-        accessibilityRole="button"
-        accessibilityLabel={`Increase ${label}`}
-      >
-        <Ionicons name="chevron-up" size={20} color={Colors.teal[300]} />
-      </PressableScale>
-      <View style={styles.valueBox}>
-        <Text style={styles.valueText}>{value}</Text>
-      </View>
-      <PressableScale
-        scaleTo={0.9}
-        style={styles.stepBtn}
-        onPress={onDown}
-        accessibilityRole="button"
-        accessibilityLabel={`Decrease ${label}`}
-      >
-        <Ionicons name="chevron-down" size={20} color={Colors.teal[300]} />
-      </PressableScale>
-    </View>
   );
 }
 
@@ -326,6 +262,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.teal[600] + '28',
     borderColor: Colors.teal[500],
   },
+  presetChipPressed: {
+    opacity: 0.8,
+  },
   presetLabel: {
     fontSize: FontSize.sm,
     fontWeight: FontWeight.semibold,
@@ -341,73 +280,6 @@ const styles = StyleSheet.create({
   },
   presetTimeActive: {
     color: Colors.teal[300],
-  },
-
-  pickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: BorderRadius.lg,
-    backgroundColor: Colors.bg.primary,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-  },
-  stepperCol: {
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  stepBtn: {
-    width: 48,
-    height: 36,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: Colors.bg.tertiary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  valueBox: {
-    minWidth: 56,
-    alignItems: 'center',
-    paddingVertical: Spacing.xs,
-  },
-  valueText: {
-    fontSize: FontSize.xxxl,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-    fontVariant: ['tabular-nums'],
-  },
-  colon: {
-    fontSize: FontSize.xxxl,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.tertiary,
-    marginBottom: 4,
-  },
-  periodCol: {
-    gap: Spacing.xs,
-    marginLeft: Spacing.xs,
-  },
-  periodBtn: {
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: Colors.bg.tertiary,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-    alignItems: 'center',
-  },
-  periodBtnActive: {
-    backgroundColor: Colors.teal[600],
-    borderColor: Colors.teal[500],
-  },
-  periodText: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semibold,
-    color: Colors.text.secondary,
-  },
-  periodTextActive: {
-    color: Colors.white,
   },
 
   confirmBtn: {
