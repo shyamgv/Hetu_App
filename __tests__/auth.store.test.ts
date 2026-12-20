@@ -31,6 +31,12 @@ jest.mock('../src/services/onboarding.service', () => ({
 }));
 jest.mock('../src/services/chat.service', () => ({ ChatService: { endConversation: jest.fn() } }));
 jest.mock('../src/services/usage.service', () => ({ UsageService: { getToday: jest.fn() } }));
+const mockResetOnLogout = jest.fn();
+jest.mock('../src/store/dailyCheckIn.store', () => ({
+  useDailyCheckInStore: {
+    getState: jest.fn(),
+  },
+}));
 
 import * as SecureStore from 'expo-secure-store';
 import { SQLiteService } from '../src/db/sqlite';
@@ -42,6 +48,7 @@ import { useAuthStore } from '../src/store/auth.store';
 import { useChatStore } from '../src/store/chat.store';
 import { useProfileStore } from '../src/store/profile.store';
 import { useUsageStore } from '../src/store/usage.store';
+import { useDailyCheckInStore } from '../src/store/dailyCheckIn.store';
 import type { UserOut } from '../src/types/api.types';
 
 const auth = AuthService as jest.Mocked<typeof AuthService>;
@@ -69,6 +76,8 @@ beforeEach(() => {
   auth.signOut.mockResolvedValue(undefined);
   auth.resendSignUpCode.mockResolvedValue(undefined);
   secure.getItemAsync.mockResolvedValue(null);
+  mockResetOnLogout.mockResolvedValue(undefined);
+  (useDailyCheckInStore.getState as jest.Mock).mockReturnValue({ resetOnLogout: mockResetOnLogout });
   useAuthStore.setState({ user: null, isLoading: true, isOffline: false, pendingSignUp: null });
   useUsageStore.setState({ usage: null });
 });
@@ -345,6 +354,7 @@ describe('logout and session expiry', () => {
     expect(useChatStore.getState()).toMatchObject({ activeConversation: null, messages: [], conversations: [] });
     expect(useProfileStore.getState().profile).toBeNull();
     expect(useUsageStore.getState().usage).toBeNull();
+    expect(mockResetOnLogout).toHaveBeenCalled();
   });
 
   it('still signs out when the conversation cannot be ended (offline)', async () => {

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, Alert, ActivityIndicator,
+  TouchableOpacity, Alert, ActivityIndicator, Switch, Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -9,7 +9,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useProfileStore } from '../../src/store/profile.store';
 import { useUsageStore } from '../../src/store/usage.store';
+import { useDailyCheckInStore } from '../../src/store/dailyCheckIn.store';
+import { formatCheckInTime } from '../../src/services/dailyCheckIn';
+import {
+  CheckInTimeModal,
+  showNotificationsDeniedAlert,
+} from '../../src/components/reminders/CheckInTimeModal';
 import { UsageMeter } from '../../src/components/usage/UsageMeter';
+import { showToast } from '../../src/components/ui/Toast';
+import { haptic } from '../../src/utils/haptics';
 import { getErrorMessage } from '../../src/utils/errors';
 import { Colors } from '../../src/constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../src/constants/layout';
@@ -21,17 +29,78 @@ export default function ProfileScreen() {
   const { profile, loadProfile } = useProfileStore();
   const usage = useUsageStore((s) => s.usage);
   const refreshUsage = useUsageStore((s) => s.refresh);
+  const checkInEnabled = useDailyCheckInStore((s) => s.enabled);
+  const checkInHour = useDailyCheckInStore((s) => s.hour);
+  const checkInMinute = useDailyCheckInStore((s) => s.minute);
+  const checkInBlockedByOS = useDailyCheckInStore((s) => s.blockedByOS);
+  const loadCheckIn = useDailyCheckInStore((s) => s.load);
+  const enableCheckIn = useDailyCheckInStore((s) => s.enable);
+  const setCheckInTime = useDailyCheckInStore((s) => s.setTime);
+  const disableCheckIn = useDailyCheckInStore((s) => s.disable);
+  const [timePickerOpen, setTimePickerOpen] = useState(false);
+  const [isUpdatingCheckIn, setIsUpdatingCheckIn] = useState(false);
 
   useEffect(() => {
     loadProfile();
   }, []);
 
-  // Messages sent elsewhere use up the allowance, so refresh whenever this tab is shown
+  // Refresh usage and sync reminder permission status whenever this tab is shown
   useFocusEffect(
     useCallback(() => {
       refreshUsage();
-    }, [refreshUsage])
+      loadCheckIn();
+    }, [refreshUsage, loadCheckIn])
   );
+
+  async function handleToggleCheckIn(nextEnabled: boolean) {
+    if (isUpdatingCheckIn) return;
+    haptic.selection();
+    setIsUpdatingCheckIn(true);
+    try {
+      if (!nextEnabled) {
+        await disableCheckIn();
+        showToast('Daily check-in turned off', 'info');
+        return;
+      }
+      const result = await enableCheckIn(checkInHour, checkInMinute);
+      if (result.ok) {
+        haptic.success();
+        showToast(`Daily check-in set for ${formatCheckInTime(checkInHour, checkInMinute)}`, 'success');
+      } else if (result.reason === 'denied') {
+        showNotificationsDeniedAlert(result.canAskAgain);
+      } else {
+        haptic.error();
+        showToast("Couldn't set your daily check-in. Please try again.", 'error');
+      }
+    } finally {
+      setIsUpdatingCheckIn(false);
+    }
+  }
+
+  async function handleSaveCheckInTime(selectedHour: number, selectedMinute: number) {
+    if (isUpdatingCheckIn) return;
+    setIsUpdatingCheckIn(true);
+    const wasEnabled = checkInEnabled;
+    try {
+      const result = await setCheckInTime(selectedHour, selectedMinute);
+      setTimePickerOpen(false);
+      if (result.ok) {
+        haptic.success();
+        const formatted = formatCheckInTime(selectedHour, selectedMinute);
+        showToast(
+          wasEnabled ? `Daily check-in set for ${formatted}` : `Reminder time saved for ${formatted}`,
+          'success'
+        );
+      } else if (result.reason === 'denied') {
+        showNotificationsDeniedAlert(result.canAskAgain);
+      } else {
+        haptic.error();
+        showToast("Couldn't set your daily check-in. Please try again.", 'error');
+      }
+    } finally {
+      setIsUpdatingCheckIn(false);
+    }
+  }
 
   async function handleLogout() {
     Alert.alert('Sign out', 'Are you sure you want to sign out?', [
@@ -116,6 +185,61 @@ export default function ProfileScreen() {
           </View>
         )}
 
+        {/* Daily check-in reminder */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Daily check-in</Text>
+          <View style={styles.card}>
+            <View style={styles.settingRow}>
+              <View style={styles.settingIcon}>
+                <Ionicons name="notifications-outline" size={18} color={Colors.teal[400]} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.settingLabel}>Daily reminder</Text>
+                <Text style={styles.settingSub}>
+                  {checkInEnabled
+                    ? `Once a day at ${formatCheckInTime(checkInHour, checkInMinute)}`
+                    : checkInBlockedByOS
+                      ? 'Notifications are blocked in Settings'
+                      : 'One calm nudge a day, stored on your device'}
+                </Text>
+                {checkInBlockedByOS && !checkInEnabled && (
+                  <TouchableOpacity
+                    onPress={() => Linking.openSettings()}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.openSettingsLink}>Open Settings</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              <Switch
+                value={checkInEnabled}
+                onValueChange={handleToggleCheckIn}
+                disabled={isUpdatingCheckIn}
+                trackColor={{ false: Colors.bg.border, true: Colors.teal[600] }}
+                thumbColor={Colors.white}
+                accessibilityLabel="Toggle daily check-in reminder"
+              />
+            </View>
+            <TouchableOpacity
+              style={styles.timeRow}
+              onPress={() => {
+                haptic.light();
+                setTimePickerOpen(true);
+              }}
+              disabled={isUpdatingCheckIn}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Change daily check-in time"
+            >
+              <Ionicons name="time-outline" size={18} color={Colors.teal[400]} />
+              <Text style={styles.timeLabel}>Reminder time</Text>
+              <Text style={styles.timeValue}>{formatCheckInTime(checkInHour, checkInMinute)}</Text>
+              <Ionicons name="chevron-forward" size={16} color={Colors.text.tertiary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Actions */}
         <View style={styles.section}>
           <TouchableOpacity
@@ -155,6 +279,15 @@ export default function ProfileScreen() {
         </View>
 
       </ScrollView>
+
+      <CheckInTimeModal
+        visible={timePickerOpen}
+        initialHour={checkInHour}
+        initialMinute={checkInMinute}
+        saveOnly={!checkInEnabled}
+        onConfirm={handleSaveCheckInTime}
+        onClose={() => setTimePickerOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -203,6 +336,31 @@ const styles = StyleSheet.create({
   },
   infoLabel: { fontSize: FontSize.xs, color: Colors.text.tertiary, marginBottom: 2 },
   infoValue: { fontSize: FontSize.md, color: Colors.text.primary },
+
+  settingRow: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+    paddingBottom: Spacing.md,
+    borderBottomWidth: 1, borderBottomColor: Colors.bg.border,
+  },
+  settingIcon: {
+    width: 34, height: 34, borderRadius: BorderRadius.sm,
+    backgroundColor: Colors.teal[600] + '26',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  settingLabel: { fontSize: FontSize.md, color: Colors.text.primary, fontWeight: FontWeight.semibold },
+  settingSub: { fontSize: FontSize.xs, color: Colors.text.secondary, marginTop: 2 },
+  openSettingsLink: {
+    fontSize: FontSize.xs,
+    color: Colors.teal[400],
+    fontWeight: FontWeight.semibold,
+    marginTop: Spacing.xs,
+  },
+  timeRow: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+    paddingTop: Spacing.md,
+  },
+  timeLabel: { flex: 1, fontSize: FontSize.md, color: Colors.text.primary },
+  timeValue: { fontSize: FontSize.sm, color: Colors.teal[300], fontWeight: FontWeight.semibold },
 
   linkBtn: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,

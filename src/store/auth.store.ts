@@ -8,6 +8,7 @@ import { ChatService } from '../services/chat.service';
 import { useChatStore } from './chat.store';
 import { useProfileStore } from './profile.store';
 import { useUsageStore } from './usage.store';
+import { useDailyCheckInStore } from './dailyCheckIn.store';
 import { SQLiteService } from '../db/sqlite';
 import { isRenewalUnavailable } from '../utils/errors';
 import type { UserOut } from '../types/api.types';
@@ -84,6 +85,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     });
     useProfileStore.setState({ profile: null, personality: null });
     useUsageStore.getState().clear();
+    await useDailyCheckInStore.getState().resetOnLogout().catch(() => {});
     set({ user: null, isOffline: false, pendingSignUp: null });
   }
 

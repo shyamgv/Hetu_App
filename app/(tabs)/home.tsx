@@ -6,6 +6,8 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useChatStore } from '../../src/store/chat.store';
+import { useDailyCheckInStore } from '../../src/store/dailyCheckIn.store';
+import { DailyCheckInCard } from '../../src/components/reminders/DailyCheckInCard';
 import { Colors } from '../../src/constants/colors';
 import { PressableScale } from '../../src/components/ui/PressableScale';
 import { NEW_CONVERSATION_ID, useOpenConversation } from '../../src/navigation/conversation';
@@ -27,6 +29,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     useChatStore.getState().loadConversations();
+    useDailyCheckInStore.getState().load();
   }, []);
 
   const recentConvs = conversations.slice(0, 3);
@@ -74,6 +77,9 @@ export default function HomeScreen() {
           </View>
           <Ionicons name="arrow-forward-circle" size={28} color={Colors.teal[300]} />
         </PressableScale>
+
+        {/* Daily check-in nudge — shown once the user has had at least one conversation */}
+        {conversations.length > 0 && <DailyCheckInCard />}
 
         {/* Recent chats */}
         {recentConvs.length > 0 && (

@@ -56,6 +56,14 @@
           "backgroundColor": "#0A0F0E",
           "image": "./assets/logo.png"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0D8B7F",
+          "defaultChannel": "daily-reflection"
+        }
       ]
     ],
     "experiments": {
