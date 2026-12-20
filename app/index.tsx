@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useAuthStore } from '../src/store/auth.store';
 import { usePrivacyStore } from '../src/store/privacy.store';
 import { View, ActivityIndicator } from 'react-native';
-import { Colors } from '../src/constants/colors';
+import { useTheme } from '../src/hooks/useTheme';
 
 /**
  * Root index — the first stop on every launch.
@@ -14,6 +14,7 @@ import { Colors } from '../src/constants/colors';
  */
 export default function Index() {
   const router = useRouter();
+  const { colors } = useTheme();
   const { user, isLoading, initialize } = useAuthStore();
   const privacy = usePrivacyStore((s) => s.status);
   const loadPrivacy = usePrivacyStore((s) => s.load);
@@ -44,8 +45,8 @@ export default function Index() {
   }, [privacy, isLoading, user]);
 
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.bg.primary }}>
-      <ActivityIndicator size="large" color={Colors.teal[500]} />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg.primary }}>
+      <ActivityIndicator size="large" color={colors.teal[500]} />
     </View>
   );
 }

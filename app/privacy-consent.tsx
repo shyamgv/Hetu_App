@@ -8,8 +8,9 @@ import { Checkbox } from '../src/components/ui/Checkbox';
 import { IMPORTANT_NOTICE_CHECKBOX_LABEL } from '../src/content/importantNotice';
 import { PolicyDocument } from '../src/components/privacy/PolicyDocument';
 import { usePrivacyStore } from '../src/store/privacy.store';
-import { Colors } from '../src/constants/colors';
+import type { ThemeColors } from '../src/constants/colors';
 import { FontSize, Spacing } from '../src/constants/layout';
+import { useTheme, useThemedStyles } from '../src/hooks/useTheme';
 
 /**
  * Shown the first time the app is opened on a device (and again when the policy changes).
@@ -20,6 +21,8 @@ import { FontSize, Spacing } from '../src/constants/layout';
  */
 export default function PrivacyConsentScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const accept = usePrivacyStore((s) => s.accept);
   const [reachedEnd, setReachedEnd] = useState(false);
   const [understood, setUnderstood] = useState(false);
@@ -55,7 +58,7 @@ export default function PrivacyConsentScreen() {
           </Text>
         ) : (
           <View style={styles.hintRow}>
-            <Ionicons name="arrow-down-circle-outline" size={18} color={Colors.text.tertiary} />
+            <Ionicons name="arrow-down-circle-outline" size={18} color={colors.text.tertiary} />
             <Text style={styles.hint}>Scroll to the end, including the Important Notice, to continue</Text>
           </View>
         )}
@@ -71,21 +74,22 @@ export default function PrivacyConsentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  intro: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
-  introTitle: { color: Colors.teal[400], fontSize: FontSize.sm, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 },
-  introText: { color: Colors.text.secondary, fontSize: FontSize.md, marginTop: Spacing.xs },
-  footer: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.md,
-    gap: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.bg.border,
-    backgroundColor: Colors.bg.primary,
-  },
-  hintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs },
-  hint: { color: Colors.text.tertiary, fontSize: FontSize.sm },
-  agree: { color: Colors.text.secondary, fontSize: FontSize.sm, lineHeight: 19 },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg.primary },
+    intro: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
+    introTitle: { color: colors.accent.text, fontSize: FontSize.sm, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 },
+    introText: { color: colors.text.secondary, fontSize: FontSize.md, marginTop: Spacing.xs },
+    footer: {
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.md,
+      paddingBottom: Spacing.md,
+      gap: Spacing.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.bg.border,
+      backgroundColor: colors.bg.primary,
+    },
+    hintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs },
+    hint: { color: colors.text.tertiary, fontSize: FontSize.sm },
+    agree: { color: colors.text.secondary, fontSize: FontSize.sm, lineHeight: 19 },
+  });

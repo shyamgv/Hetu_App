@@ -4,8 +4,9 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { create } from 'zustand';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Shadow, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 
 type ToastKind = 'info' | 'success' | 'error';
 
@@ -36,16 +37,18 @@ const ICONS: Record<ToastKind, keyof typeof Ionicons.glyphMap> = {
   error: 'alert-circle',
 };
 
-const ICON_COLORS: Record<ToastKind, string> = {
-  info: Colors.teal[300],
-  success: Colors.sentiment.positive,
-  error: Colors.sentiment.negative,
-};
-
 /** Rendered once, above all screens, in the root layout. */
 export function ToastHost() {
   const toast = useToastStore((s) => s.toast);
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
+  const iconColors: Record<ToastKind, string> = {
+    info: colors.accent.icon,
+    success: colors.sentiment.positive,
+    error: colors.sentiment.negative,
+  };
 
   return (
     <View pointerEvents="none" style={[styles.host, { paddingTop: insets.top + Spacing.sm }]}>
@@ -58,7 +61,7 @@ export function ToastHost() {
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
         >
-          <Ionicons name={ICONS[toast.kind]} size={18} color={ICON_COLORS[toast.kind]} />
+          <Ionicons name={ICONS[toast.kind]} size={18} color={iconColors[toast.kind]} />
           <Text style={styles.text}>{toast.message}</Text>
         </Animated.View>
       )}
@@ -66,32 +69,33 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
-  host: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
-  toast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    maxWidth: '100%',
-    paddingVertical: Spacing.sm + 2,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.bg.tertiary,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    ...Shadow.md,
-  },
-  text: {
-    flexShrink: 1,
-    color: Colors.text.primary,
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.medium,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    host: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+      paddingHorizontal: Spacing.lg,
+    },
+    toast: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+      maxWidth: '100%',
+      paddingVertical: Spacing.sm + 2,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.surface.toastBg,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.surface.toastBorder,
+      ...Shadow.md,
+    },
+    text: {
+      flexShrink: 1,
+      color: colors.text.primary,
+      fontSize: FontSize.sm,
+      fontWeight: FontWeight.medium,
+    },
+  });

@@ -8,8 +8,9 @@ import {
   TextInputProps,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -19,6 +20,8 @@ interface InputProps extends TextInputProps {
 
 export function Input({ label, error, isPassword = false, style, ...props }: InputProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.container}>
@@ -26,7 +29,8 @@ export function Input({ label, error, isPassword = false, style, ...props }: Inp
       <View style={[styles.inputWrapper, error ? styles.inputError : null]}>
         <TextInput
           style={[styles.input, style]}
-          placeholderTextColor={Colors.text.tertiary}
+          placeholderTextColor={colors.text.tertiary}
+          selectionColor={colors.accent.icon}
           secureTextEntry={isPassword && !showPassword}
           autoCapitalize="none"
           autoCorrect={false}
@@ -40,7 +44,7 @@ export function Input({ label, error, isPassword = false, style, ...props }: Inp
             <Ionicons
               name={showPassword ? 'eye-off-outline' : 'eye-outline'}
               size={20}
-              color={Colors.text.secondary}
+              color={colors.text.secondary}
             />
           </TouchableOpacity>
         )}
@@ -50,42 +54,43 @@ export function Input({ label, error, isPassword = false, style, ...props }: Inp
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: Spacing.md,
-  },
-  label: {
-    fontSize: FontSize.sm,
-    color: Colors.text.secondary,
-    marginBottom: Spacing.xs,
-    fontWeight: '500',
-    letterSpacing: 0.3,
-    textTransform: 'uppercase',
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.bg.tertiary,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-  },
-  inputError: {
-    borderColor: Colors.sentiment.negative,
-  },
-  input: {
-    flex: 1,
-    height: 52,
-    paddingHorizontal: Spacing.md,
-    color: Colors.text.primary,
-    fontSize: FontSize.md,
-  },
-  eyeBtn: {
-    paddingHorizontal: Spacing.md,
-  },
-  errorText: {
-    marginTop: Spacing.xs,
-    fontSize: FontSize.xs,
-    color: Colors.sentiment.negative,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      marginBottom: Spacing.md,
+    },
+    label: {
+      fontSize: FontSize.sm,
+      color: colors.text.secondary,
+      marginBottom: Spacing.xs,
+      fontWeight: '500',
+      letterSpacing: 0.3,
+      textTransform: 'uppercase',
+    },
+    inputWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.bg.tertiary,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+    },
+    inputError: {
+      borderColor: colors.sentiment.negative,
+    },
+    input: {
+      flex: 1,
+      height: 52,
+      paddingHorizontal: Spacing.md,
+      color: colors.text.primary,
+      fontSize: FontSize.md,
+    },
+    eyeBtn: {
+      paddingHorizontal: Spacing.md,
+    },
+    errorText: {
+      marginTop: Spacing.xs,
+      fontSize: FontSize.xs,
+      color: colors.sentiment.negative,
+    },
+  });

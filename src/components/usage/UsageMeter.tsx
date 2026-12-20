@@ -2,12 +2,15 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useUsageStore } from '../../store/usage.store';
 import { formatResetTime } from '../../utils/errors';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 
 /** Today's allowance: plan, how much is used, and when it starts over. Hidden until it has loaded. */
 export function UsageMeter() {
   const usage = useUsageStore((s) => s.usage);
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   if (!usage) return null;
 
   const fraction = usage.daily_limit > 0 ? Math.min(usage.used / usage.daily_limit, 1) : 0;
@@ -25,7 +28,7 @@ export function UsageMeter() {
           style={[
             styles.fill,
             { width: `${percent}%` },
-            exhausted && { backgroundColor: Colors.sentiment.negative },
+            exhausted && { backgroundColor: colors.sentiment.negative },
           ]}
         />
       </View>
@@ -36,24 +39,25 @@ export function UsageMeter() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-    backgroundColor: Colors.bg.secondary,
-  },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.sm },
-  plan: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: Colors.text.primary },
-  percent: { fontSize: FontSize.sm, color: Colors.text.secondary },
-  exhausted: { color: Colors.sentiment.negative },
-  track: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.bg.tertiary,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: Colors.teal[500] },
-  reset: { marginTop: Spacing.sm, fontSize: FontSize.xs, color: Colors.text.tertiary },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    card: {
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+      backgroundColor: colors.bg.secondary,
+    },
+    row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.sm },
+    plan: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: colors.text.primary },
+    percent: { fontSize: FontSize.sm, color: colors.text.secondary },
+    exhausted: { color: colors.sentiment.negative },
+    track: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.bg.tertiary,
+      overflow: 'hidden',
+    },
+    fill: { height: '100%', borderRadius: 4, backgroundColor: colors.teal[500] },
+    reset: { marginTop: Spacing.sm, fontSize: FontSize.xs, color: colors.text.tertiary },
+  });

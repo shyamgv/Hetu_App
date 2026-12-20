@@ -10,8 +10,9 @@ import { useProfileStore } from '../../src/store/profile.store';
 import { Button } from '../../src/components/ui/Button';
 import { Input } from '../../src/components/ui/Input';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { Colors } from '../../src/constants/colors';
+import type { ThemeColors } from '../../src/constants/colors';
 import { FontSize, FontWeight, Spacing } from '../../src/constants/layout';
+import { useThemedStyles } from '../../src/hooks/useTheme';
 import type { ProfileIn } from '../../src/types/api.types';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary', 'Prefer not to say'];
@@ -19,6 +20,7 @@ const EDU_OPTIONS    = ['High School', "Bachelor's", "Master's", 'PhD', 'Other']
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
   const { setProfile } = useProfileStore();
 
   const [form, setForm] = useState<ProfileIn>({
@@ -47,10 +49,10 @@ export default function ProfileScreen() {
           ? hobbiesText.split(',').map((h) => h.trim()).filter(Boolean)
           : [],
       };
-  const saved = await OnboardingService.upsertProfile(payload);
-  setProfile(saved);
-  // Show the user a choice before starting the quiz
-  router.push({ pathname: '/(onboarding)/choose' } as any);
+      const saved = await OnboardingService.upsertProfile(payload);
+      setProfile(saved);
+      // Show the user a choice before starting the quiz
+      router.push({ pathname: '/(onboarding)/choose' } as any);
     } catch {
       Alert.alert('Error', 'Failed to save profile. Please try again.');
     } finally {
@@ -104,6 +106,7 @@ export default function ProfileScreen() {
               label={g}
               selected={form.gender === g}
               onPress={() => set('gender', g)}
+              styles={styles}
             />
           ))}
         </View>
@@ -117,6 +120,7 @@ export default function ProfileScreen() {
               label={e}
               selected={form.education === e}
               onPress={() => set('education', e)}
+              styles={styles}
             />
           ))}
         </View>
@@ -150,7 +154,17 @@ export default function ProfileScreen() {
   );
 }
 
-function ChipButton({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function ChipButton({
+  label,
+  selected,
+  onPress,
+  styles,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  styles: ReturnType<typeof createStyles>;
+}) {
   return (
     <TouchableOpacity
       style={[styles.chip, selected && styles.chipSelected]}
@@ -162,44 +176,45 @@ function ChipButton({ label, selected, onPress }: { label: string; selected: boo
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
-  header: { marginBottom: Spacing.xl },
-  stepBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.teal[600] + '30',
-    borderRadius: 99,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
-    marginBottom: Spacing.sm,
-  },
-  stepText: { color: Colors.teal[400], fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
-  title: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold, color: Colors.text.primary, marginBottom: Spacing.xs },
-  subtitle: { fontSize: FontSize.md, color: Colors.text.secondary },
-  sectionLabel: {
-    fontSize: FontSize.sm,
-    color: Colors.text.secondary,
-    fontWeight: '500',
-    letterSpacing: 0.3,
-    textTransform: 'uppercase',
-    marginBottom: Spacing.sm,
-    marginTop: Spacing.xs,
-  },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.md },
-  chip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: 99,
-    backgroundColor: Colors.bg.tertiary,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-  },
-  chipSelected: {
-    backgroundColor: Colors.teal[600] + '30',
-    borderColor: Colors.teal[500],
-  },
-  chipText: { color: Colors.text.secondary, fontSize: FontSize.sm },
-  chipTextSelected: { color: Colors.teal[300], fontWeight: FontWeight.semibold },
-  nextBtn: { marginTop: Spacing.lg, marginBottom: Spacing.sm },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg.primary },
+    scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
+    header: { marginBottom: Spacing.xl },
+    stepBadge: {
+      alignSelf: 'flex-start',
+      backgroundColor: colors.accent.softBg,
+      borderRadius: 99,
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 4,
+      marginBottom: Spacing.sm,
+    },
+    stepText: { color: colors.accent.text, fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
+    title: { fontSize: FontSize.xxl, fontWeight: FontWeight.bold, color: colors.text.primary, marginBottom: Spacing.xs },
+    subtitle: { fontSize: FontSize.md, color: colors.text.secondary },
+    sectionLabel: {
+      fontSize: FontSize.sm,
+      color: colors.text.secondary,
+      fontWeight: '500',
+      letterSpacing: 0.3,
+      textTransform: 'uppercase',
+      marginBottom: Spacing.sm,
+      marginTop: Spacing.xs,
+    },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.md },
+    chip: {
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.sm,
+      borderRadius: 99,
+      backgroundColor: colors.bg.tertiary,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+    },
+    chipSelected: {
+      backgroundColor: colors.accent.softBg,
+      borderColor: colors.teal[500],
+    },
+    chipText: { color: colors.text.secondary, fontSize: FontSize.sm },
+    chipTextSelected: { color: colors.accent.text, fontWeight: FontWeight.semibold },
+    nextBtn: { marginTop: Spacing.lg, marginBottom: Spacing.sm },
+  });

@@ -1,28 +1,30 @@
 import { StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../../src/constants/colors';
+import { useTheme } from '../../src/hooks/useTheme';
 import { FontSize } from '../../src/constants/layout';
 import { OfflineBanner } from '../../src/components/common/OfflineBanner';
 import { useRequireAuth } from '../../src/hooks/useRequireAuth';
 
 export default function TabsLayout() {
   useRequireAuth();
+  const { colors } = useTheme();
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg.primary }}>
       <OfflineBanner />
       <Tabs
         screenOptions={{
           headerShown: false,
+          sceneStyle: { backgroundColor: colors.bg.primary },
           tabBarStyle: {
-            backgroundColor: Colors.bg.secondary,
-            borderTopColor: Colors.bg.border,
+            backgroundColor: colors.bg.secondary,
+            borderTopColor: colors.bg.border,
             borderTopWidth: StyleSheet.hairlineWidth,
             // No fixed height: the tab bar sizes itself to the device's safe area
           },
-          tabBarActiveTintColor: Colors.teal[400],
-          tabBarInactiveTintColor: Colors.text.tertiary,
+          tabBarActiveTintColor: colors.accent.icon,
+          tabBarInactiveTintColor: colors.text.tertiary,
           tabBarLabelStyle: {
             fontSize: FontSize.xs,
             fontWeight: '600',

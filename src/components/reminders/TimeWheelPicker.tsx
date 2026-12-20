@@ -9,8 +9,9 @@ import {
   View,
 } from 'react-native';
 import { haptic } from '../../utils/haptics';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useThemedStyles } from '../../hooks/useTheme';
 
 const ITEM_HEIGHT = 48;
 const VISIBLE_ROWS = 3;
@@ -45,6 +46,8 @@ export function TimeWheelPicker({
   onMinuteChange,
   onPeriodChange,
 }: TimeWheelPickerProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.container}>
       <View style={styles.wheelsGroup}>
@@ -133,6 +136,7 @@ function WheelColumn({
   cycles,
   width,
 }: WheelColumnProps) {
+  const styles = useThemedStyles(createStyles);
   const count = values.length;
   const middleCycle = Math.floor(cycles / 2);
   const middleStart = middleCycle * count;
@@ -369,10 +373,11 @@ function WheelColumn({
         value={item.value}
         label={formatValue(item.value)}
         selected={item.value === value}
+        styles={styles}
         onPress={handlePressItem}
       />
     ),
-    [formatValue, value, handlePressItem]
+    [formatValue, value, styles, handlePressItem]
   );
 
   return (
@@ -416,12 +421,14 @@ const WheelItem = React.memo(function WheelItem({
   value,
   label,
   selected,
+  styles,
   onPress,
 }: {
   rowIndex: number;
   value: number;
   label: string;
   selected: boolean;
+  styles: ReturnType<typeof createStyles>;
   onPress: (rowIndex: number, value: number) => void;
 }) {
   return (
@@ -436,96 +443,97 @@ const WheelItem = React.memo(function WheelItem({
   );
 });
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.lg,
-    backgroundColor: Colors.bg.primary,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-  },
-  wheelsGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    paddingHorizontal: Spacing.xs,
-  },
-  selectionBand: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: ITEM_HEIGHT,
-    height: ITEM_HEIGHT,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.teal[600] + '22',
-    borderWidth: 1,
-    borderColor: Colors.teal[500] + '55',
-  },
-  wheelContainer: {
-    height: WHEEL_HEIGHT,
-    overflow: 'hidden',
-  },
-  wheelContent: {
-    paddingVertical: ITEM_HEIGHT,
-  },
-  wheelItem: {
-    height: ITEM_HEIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  wheelText: {
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.medium,
-    color: Colors.text.tertiary,
-    opacity: 0.55,
-    fontVariant: ['tabular-nums'],
-  },
-  wheelTextSelected: {
-    fontSize: FontSize.xxxl,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-    opacity: 1,
-  },
-  colon: {
-    fontSize: FontSize.xxl,
-    fontWeight: FontWeight.bold,
-    color: Colors.teal[300],
-    marginHorizontal: Spacing.xs,
-    marginBottom: 2,
-  },
-  periodCol: {
-    gap: Spacing.sm,
-  },
-  periodBtn: {
-    minWidth: 56,
-    paddingVertical: Spacing.sm + 2,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.bg.tertiary,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  periodBtnActive: {
-    backgroundColor: Colors.teal[600],
-    borderColor: Colors.teal[500],
-  },
-  periodBtnPressed: {
-    opacity: 0.85,
-  },
-  periodText: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semibold,
-    color: Colors.text.secondary,
-  },
-  periodTextActive: {
-    color: Colors.white,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: Spacing.md,
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.lg,
+      backgroundColor: colors.bg.primary,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+    },
+    wheelsGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      position: 'relative',
+      paddingHorizontal: Spacing.xs,
+    },
+    selectionBand: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      top: ITEM_HEIGHT,
+      height: ITEM_HEIGHT,
+      borderRadius: BorderRadius.md,
+      backgroundColor: colors.accent.softBg,
+      borderWidth: 1,
+      borderColor: colors.accent.softBorder,
+    },
+    wheelContainer: {
+      height: WHEEL_HEIGHT,
+      overflow: 'hidden',
+    },
+    wheelContent: {
+      paddingVertical: ITEM_HEIGHT,
+    },
+    wheelItem: {
+      height: ITEM_HEIGHT,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    wheelText: {
+      fontSize: FontSize.xl,
+      fontWeight: FontWeight.medium,
+      color: colors.text.tertiary,
+      opacity: 0.55,
+      fontVariant: ['tabular-nums'],
+    },
+    wheelTextSelected: {
+      fontSize: FontSize.xxxl,
+      fontWeight: FontWeight.bold,
+      color: colors.text.primary,
+      opacity: 1,
+    },
+    colon: {
+      fontSize: FontSize.xxl,
+      fontWeight: FontWeight.bold,
+      color: colors.accent.icon,
+      marginHorizontal: Spacing.xs,
+      marginBottom: 2,
+    },
+    periodCol: {
+      gap: Spacing.sm,
+    },
+    periodBtn: {
+      minWidth: 56,
+      paddingVertical: Spacing.sm + 2,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.md,
+      backgroundColor: colors.bg.tertiary,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    periodBtnActive: {
+      backgroundColor: colors.teal[600],
+      borderColor: colors.teal[500],
+    },
+    periodBtnPressed: {
+      opacity: 0.85,
+    },
+    periodText: {
+      fontSize: FontSize.sm,
+      fontWeight: FontWeight.semibold,
+      color: colors.text.secondary,
+    },
+    periodTextActive: {
+      color: colors.white,
+    },
+  });

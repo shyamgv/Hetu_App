@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useAuthStore } from '../../store/auth.store';
-import { Colors } from '../../constants/colors';
 import { Ionicons } from '@expo/vector-icons';
 
 export const OfflineBanner: React.FC = () => {

@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuthStore } from '../../src/store/auth.store';
 import { Button } from '../../src/components/ui/Button';
 import { Input } from '../../src/components/ui/Input';
-import { AuthScreen, authFooterStyles } from '../../src/components/auth/AuthScreen';
+import { AuthScreen, useAuthFooterStyles } from '../../src/components/auth/AuthScreen';
 import { getErrorMessage } from '../../src/utils/errors';
 import { CODE_LENGTH, validateCode } from '../../src/utils/validation';
 
@@ -13,6 +13,7 @@ const RESEND_COOLDOWN_SECONDS = 30;
 /** Step after sign-up: the user enters the code Cognito emailed them. */
 export default function VerifyEmailScreen() {
   const router = useRouter();
+  const authFooterStyles = useAuthFooterStyles();
   const { email = '', unverified } = useLocalSearchParams<{ email?: string; unverified?: string }>();
   const confirmEmail = useAuthStore((s) => s.confirmEmail);
   const resendCode = useAuthStore((s) => s.resendCode);

@@ -4,12 +4,13 @@ import { useRouter } from 'expo-router';
 import { useAuthStore } from '../../src/store/auth.store';
 import { Button } from '../../src/components/ui/Button';
 import { Input } from '../../src/components/ui/Input';
-import { AuthScreen, authFooterStyles } from '../../src/components/auth/AuthScreen';
+import { AuthScreen, useAuthFooterStyles } from '../../src/components/auth/AuthScreen';
 import { GoogleButton } from '../../src/components/auth/GoogleButton';
 import { OrDivider } from '../../src/components/auth/OrDivider';
 import { useGoogleSignIn } from '../../src/hooks/useGoogleSignIn';
-import { Colors } from '../../src/constants/colors';
+import type { ThemeColors } from '../../src/constants/colors';
 import { FontSize, Spacing } from '../../src/constants/layout';
+import { useThemedStyles } from '../../src/hooks/useTheme';
 import { getErrorMessage } from '../../src/utils/errors';
 import {
   PASSWORD_HINT,
@@ -21,6 +22,8 @@ import {
 /** Create an account with Google or with an email and password. */
 export default function RegisterScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
+  const authFooterStyles = useAuthFooterStyles();
   const register = useAuthStore((s) => s.register);
   const { signInWithGoogle, googleLoading } = useGoogleSignIn();
 
@@ -131,7 +134,8 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hint: { color: Colors.text.tertiary, fontSize: FontSize.xs, marginTop: -Spacing.sm, marginBottom: Spacing.sm },
-  submitBtn: { marginTop: Spacing.sm },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    hint: { color: colors.text.tertiary, fontSize: FontSize.xs, marginTop: -Spacing.sm, marginBottom: Spacing.sm },
+    submitBtn: { marginTop: Spacing.sm },
+  });

@@ -16,8 +16,9 @@ import { Composer } from '../../src/components/chat/Composer';
 import { OfflineBanner } from '../../src/components/common/OfflineBanner';
 import { PressableScale } from '../../src/components/ui/PressableScale';
 import { showToast } from '../../src/components/ui/Toast';
-import { Colors } from '../../src/constants/colors';
+import type { ThemeColors } from '../../src/constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../src/constants/layout';
+import { useTheme, useThemedStyles } from '../../src/hooks/useTheme';
 import { haptic } from '../../src/utils/haptics';
 import { NEW_CONVERSATION_ID } from '../../src/navigation/conversation';
 
@@ -25,6 +26,8 @@ const chat = () => useChatStore.getState();
 
 export default function ConversationScreen() {
   useRequireAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -180,7 +183,7 @@ export default function ConversationScreen() {
       {/* Nav bar */}
       <View style={styles.navbar}>
         <Pressable onPress={goBack} style={styles.navBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="chevron-back" size={26} color={Colors.teal[400]} />
+          <Ionicons name="chevron-back" size={26} color={colors.accent.icon} />
         </Pressable>
         <View style={styles.navTitleWrap}>
           <Text style={styles.navTitle} numberOfLines={1}>{title}</Text>
@@ -191,13 +194,13 @@ export default function ConversationScreen() {
         {hasConversation && (
           <Animated.View entering={FadeIn} style={styles.navActions}>
             <Pressable onPress={() => setShowFeedback(true)} style={styles.navBtn} hitSlop={6} accessibilityLabel="Rate conversation">
-              <Ionicons name="star-outline" size={21} color={Colors.text.secondary} />
+              <Ionicons name="star-outline" size={21} color={colors.text.secondary} />
             </Pressable>
             <Pressable onPress={handleEndConversation} style={styles.navBtn} hitSlop={6} accessibilityLabel="End conversation">
-              <Ionicons name="checkmark-done-outline" size={21} color={Colors.text.secondary} />
+              <Ionicons name="checkmark-done-outline" size={21} color={colors.text.secondary} />
             </Pressable>
             <Pressable onPress={handleDeleteConversation} style={styles.navBtn} hitSlop={6} accessibilityLabel="Delete conversation">
-              <Ionicons name="trash-outline" size={21} color={Colors.text.secondary} />
+              <Ionicons name="trash-outline" size={21} color={colors.text.secondary} />
             </Pressable>
           </Animated.View>
         )}
@@ -208,7 +211,7 @@ export default function ConversationScreen() {
         <View style={styles.listArea}>
           {isLoading && messages.length === 0 ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" color={Colors.teal[500]} />
+              <ActivityIndicator size="large" color={colors.teal[500]} />
             </View>
           ) : (
             <FlatList
@@ -255,6 +258,8 @@ export default function ConversationScreen() {
 
 function FeedbackSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [rating, setRating] = useState(0);
 
   useEffect(() => {
@@ -293,7 +298,7 @@ function FeedbackSheet({ visible, onClose }: { visible: boolean; onClose: () => 
               <Ionicons
                 name={s <= rating ? 'star' : 'star-outline'}
                 size={38}
-                color={s <= rating ? Colors.sattva.main : Colors.bg.border}
+                color={s <= rating ? colors.sattva.main : colors.bg.border}
               />
             </PressableScale>
           ))}
@@ -313,73 +318,74 @@ function FeedbackSheet({ visible, onClose }: { visible: boolean; onClose: () => 
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg.primary },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
-  navbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.bg.border,
-  },
-  navBtn: { padding: Spacing.xs },
-  navTitleWrap: { flex: 1 },
-  navTitle: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: Colors.text.primary },
-  navUrgency: { fontSize: FontSize.xs, color: Colors.urgency.high },
-  navActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+    navbar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: Spacing.sm,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.bg.border,
+    },
+    navBtn: { padding: Spacing.xs },
+    navTitleWrap: { flex: 1 },
+    navTitle: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: colors.text.primary },
+    navUrgency: { fontSize: FontSize.xs, color: colors.urgency.high },
+    navActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
 
-  body: { flex: 1, backgroundColor: Colors.bg.secondary },
-  listArea: { flex: 1, backgroundColor: Colors.bg.primary },
-  messageList: { paddingVertical: Spacing.md },
+    body: { flex: 1, backgroundColor: colors.bg.secondary },
+    listArea: { flex: 1, backgroundColor: colors.bg.primary },
+    messageList: { paddingVertical: Spacing.md },
 
-  emptyChat: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.xl,
-    gap: Spacing.sm,
-  },
-  emptyAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.teal[600],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.sm,
-  },
-  emptyAvatarText: { color: Colors.white, fontSize: FontSize.xl, fontWeight: FontWeight.bold },
-  emptyTitle: { color: Colors.text.primary, fontSize: FontSize.xl, fontWeight: FontWeight.bold },
-  emptySubtitle: { color: Colors.text.secondary, fontSize: FontSize.md, textAlign: 'center' },
+    emptyChat: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: Spacing.xl,
+      gap: Spacing.sm,
+    },
+    emptyAvatar: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: colors.teal[600],
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: Spacing.sm,
+    },
+    emptyAvatarText: { color: colors.white, fontSize: FontSize.xl, fontWeight: FontWeight.bold },
+    emptyTitle: { color: colors.text.primary, fontSize: FontSize.xl, fontWeight: FontWeight.bold },
+    emptySubtitle: { color: colors.text.secondary, fontSize: FontSize.md, textAlign: 'center' },
 
-  modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
-  modalCard: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: Colors.bg.secondary,
-    borderTopLeftRadius: BorderRadius.xl,
-    borderTopRightRadius: BorderRadius.xl,
-    padding: Spacing.xl,
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
-  modalTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  modalSubtitle: { fontSize: FontSize.md, color: Colors.text.secondary },
-  stars: { flexDirection: 'row', gap: Spacing.sm },
-  submitBtn: {
-    width: '100%',
-    backgroundColor: Colors.teal[600],
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
-    alignItems: 'center',
-  },
-  submitBtnDisabled: { opacity: 0.45 },
-  submitBtnText: { color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.md },
-  cancelText: { color: Colors.text.tertiary, fontSize: FontSize.md },
-});
+    modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surface.backdrop },
+    modalCard: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.bg.secondary,
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      alignItems: 'center',
+      gap: Spacing.md,
+    },
+    modalTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: colors.text.primary },
+    modalSubtitle: { fontSize: FontSize.md, color: colors.text.secondary },
+    stars: { flexDirection: 'row', gap: Spacing.sm },
+    submitBtn: {
+      width: '100%',
+      backgroundColor: colors.teal[600],
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.md,
+      alignItems: 'center',
+    },
+    submitBtnDisabled: { opacity: 0.45 },
+    submitBtnText: { color: colors.white, fontWeight: FontWeight.bold, fontSize: FontSize.md },
+    cancelText: { color: colors.text.tertiary, fontSize: FontSize.md },
+  });

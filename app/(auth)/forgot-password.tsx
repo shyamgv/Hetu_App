@@ -4,9 +4,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AuthService } from '../../src/services/auth.service';
 import { Button } from '../../src/components/ui/Button';
 import { Input } from '../../src/components/ui/Input';
-import { AuthScreen, authFooterStyles } from '../../src/components/auth/AuthScreen';
-import { Colors } from '../../src/constants/colors';
+import { AuthScreen, useAuthFooterStyles } from '../../src/components/auth/AuthScreen';
+import type { ThemeColors } from '../../src/constants/colors';
 import { FontSize, Spacing } from '../../src/constants/layout';
+import { useThemedStyles } from '../../src/hooks/useTheme';
 import { getErrorMessage } from '../../src/utils/errors';
 import {
   CODE_LENGTH,
@@ -22,6 +23,8 @@ const RESEND_COOLDOWN_SECONDS = 30;
 /** Forgot password: ask for the email, then take the emailed code and a new password. */
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
+  const authFooterStyles = useAuthFooterStyles();
   const params = useLocalSearchParams<{ email?: string }>();
 
   const [step, setStep] = useState<'request' | 'confirm'>('request');
@@ -167,6 +170,7 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hint: { color: Colors.text.tertiary, fontSize: FontSize.xs, marginTop: -Spacing.sm, marginBottom: Spacing.sm },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    hint: { color: colors.text.tertiary, fontSize: FontSize.xs, marginTop: -Spacing.sm, marginBottom: Spacing.sm },
+  });

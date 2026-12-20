@@ -1,8 +1,9 @@
 import React, { memo, useMemo } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { lexer, type Token, type Tokens } from 'marked';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useThemedStyles } from '../../hooks/useTheme';
 
 /**
  * Renders the Markdown in Hetu's replies (bold, lists, headings, code, quotes, tables, links)
@@ -15,26 +16,28 @@ const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 /** Only links that open in a browser or mail app; a reply must not trigger other app schemes. */
 const SAFE_LINK = /^(https?:|mailto:)/i;
 
+type Styles = ReturnType<typeof createStyles>;
+
 function openLink(href: string) {
   if (SAFE_LINK.test(href)) Linking.openURL(href).catch(() => {});
 }
 
-function Inline({ tokens }: { tokens: Token[] | undefined }): React.ReactNode {
+function Inline({ tokens, styles }: { tokens: Token[] | undefined; styles: Styles }): React.ReactNode {
   if (!tokens) return null;
   return tokens.map((token, i) => {
     switch (token.type) {
       case 'strong':
-        return <Text key={i} style={styles.strong}><Inline tokens={token.tokens} /></Text>;
+        return <Text key={i} style={styles.strong}><Inline tokens={token.tokens} styles={styles} /></Text>;
       case 'em':
-        return <Text key={i} style={styles.em}><Inline tokens={token.tokens} /></Text>;
+        return <Text key={i} style={styles.em}><Inline tokens={token.tokens} styles={styles} /></Text>;
       case 'del':
-        return <Text key={i} style={styles.del}><Inline tokens={token.tokens} /></Text>;
+        return <Text key={i} style={styles.del}><Inline tokens={token.tokens} styles={styles} /></Text>;
       case 'codespan':
         return <Text key={i} style={styles.codespan}>{token.text}</Text>;
       case 'link':
         return (
           <Text key={i} style={styles.link} onPress={() => openLink(token.href)} accessibilityRole="link">
-            <Inline tokens={token.tokens} />
+            <Inline tokens={token.tokens} styles={styles} />
           </Text>
         );
       case 'image':
@@ -46,7 +49,7 @@ function Inline({ tokens }: { tokens: Token[] | undefined }): React.ReactNode {
       case 'br':
         return '\n';
       case 'text':
-        return token.tokens ? <Inline key={i} tokens={token.tokens} /> : token.text;
+        return token.tokens ? <Inline key={i} tokens={token.tokens} styles={styles} /> : token.text;
       case 'checkbox':
         return null;
       default:
@@ -56,36 +59,36 @@ function Inline({ tokens }: { tokens: Token[] | undefined }): React.ReactNode {
   });
 }
 
-function Blocks({ tokens, textStyle }: { tokens: Token[]; textStyle: TextStyle[] }) {
+function Blocks({ tokens, textStyle, styles }: { tokens: Token[]; textStyle: TextStyle[]; styles: Styles }) {
   const blocks = tokens.filter((t) => t.type !== 'space' && t.type !== 'def' && t.type !== 'checkbox');
   return (
     <>
       {blocks.map((token, i) => (
-        <Block key={i} token={token} textStyle={textStyle} />
+        <Block key={i} token={token} textStyle={textStyle} styles={styles} />
       ))}
     </>
   );
 }
 
-function Block({ token, textStyle }: { token: Token; textStyle: TextStyle[] }) {
+function Block({ token, textStyle, styles }: { token: Token; textStyle: TextStyle[]; styles: Styles }) {
   switch (token.type) {
     case 'paragraph':
     case 'text':
       return (
         <Text style={textStyle}>
-          {'tokens' in token && token.tokens ? <Inline tokens={token.tokens} /> : token.text}
+          {'tokens' in token && token.tokens ? <Inline tokens={token.tokens} styles={styles} /> : token.text}
         </Text>
       );
 
     case 'heading':
       return (
         <Text style={[...textStyle, styles.heading, token.depth <= 2 && styles.headingLarge]}>
-          <Inline tokens={token.tokens} />
+          <Inline tokens={token.tokens} styles={styles} />
         </Text>
       );
 
     case 'list':
-      return <List list={token as Tokens.List} textStyle={textStyle} />;
+      return <List list={token as Tokens.List} textStyle={textStyle} styles={styles} />;
 
     case 'code':
       return (
@@ -99,7 +102,7 @@ function Block({ token, textStyle }: { token: Token; textStyle: TextStyle[] }) {
     case 'blockquote':
       return (
         <View style={styles.quote}>
-          <Blocks tokens={token.tokens ?? []} textStyle={[...textStyle, styles.quoteText]} />
+          <Blocks tokens={token.tokens ?? []} textStyle={[...textStyle, styles.quoteText]} styles={styles} />
         </View>
       );
 
@@ -107,7 +110,7 @@ function Block({ token, textStyle }: { token: Token; textStyle: TextStyle[] }) {
       return <View style={styles.hr} />;
 
     case 'table':
-      return <Table table={token as Tokens.Table} textStyle={textStyle} />;
+      return <Table table={token as Tokens.Table} textStyle={textStyle} styles={styles} />;
 
     default:
       // html and anything new: show what the model wrote
@@ -115,7 +118,7 @@ function Block({ token, textStyle }: { token: Token; textStyle: TextStyle[] }) {
   }
 }
 
-function List({ list, textStyle }: { list: Tokens.List; textStyle: TextStyle[] }) {
+function List({ list, textStyle, styles }: { list: Tokens.List; textStyle: TextStyle[]; styles: Styles }) {
   const start = typeof list.start === 'number' ? list.start : 1;
   return (
     <View style={styles.list}>
@@ -125,7 +128,7 @@ function List({ list, textStyle }: { list: Tokens.List; textStyle: TextStyle[] }
           <View key={i} style={styles.listItem}>
             <Text style={[...textStyle, styles.marker, list.ordered && styles.markerOrdered]}>{marker}</Text>
             <View style={styles.listBody}>
-              <Blocks tokens={item.tokens} textStyle={textStyle} />
+              <Blocks tokens={item.tokens} textStyle={textStyle} styles={styles} />
             </View>
           </View>
         );
@@ -134,7 +137,7 @@ function List({ list, textStyle }: { list: Tokens.List; textStyle: TextStyle[] }
   );
 }
 
-function Table({ table, textStyle }: { table: Tokens.Table; textStyle: TextStyle[] }) {
+function Table({ table, textStyle, styles }: { table: Tokens.Table; textStyle: TextStyle[]; styles: Styles }) {
   const rows = [table.header, ...table.rows];
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -144,7 +147,7 @@ function Table({ table, textStyle }: { table: Tokens.Table; textStyle: TextStyle
             {row.map((cell, c) => (
               <View key={c} style={styles.tableCell}>
                 <Text style={[...textStyle, r === 0 && styles.strong]}>
-                  <Inline tokens={cell.tokens} />
+                  <Inline tokens={cell.tokens} styles={styles} />
                 </Text>
               </View>
             ))}
@@ -166,6 +169,7 @@ interface MarkdownProps {
 }
 
 export const Markdown = memo(function Markdown({ content, style }: MarkdownProps) {
+  const styles = useThemedStyles(createStyles);
   const tokens = useMemo(() => {
     try {
       return lexer(content, { gfm: true, breaks: true });
@@ -174,65 +178,66 @@ export const Markdown = memo(function Markdown({ content, style }: MarkdownProps
     }
   }, [content]);
 
-  const textStyle = useMemo(() => [styles.text, style ?? {}], [style]);
+  const textStyle = useMemo(() => [styles.text, style ?? {}], [styles.text, style]);
 
   if (!tokens) return <Text style={textStyle}>{content}</Text>;
   return (
     <View style={styles.root}>
-      <Blocks tokens={tokens} textStyle={textStyle} />
+      <Blocks tokens={tokens} textStyle={textStyle} styles={styles} />
     </View>
   );
 });
 
-const styles = StyleSheet.create({
-  root: { gap: Spacing.sm },
-  text: { fontSize: FontSize.md, lineHeight: 22, color: Colors.text.primary },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    root: { gap: Spacing.sm },
+    text: { fontSize: FontSize.md, lineHeight: 22, color: colors.text.primary },
 
-  strong: { fontWeight: FontWeight.bold },
-  em: { fontStyle: 'italic' },
-  del: { textDecorationLine: 'line-through' },
-  link: { color: Colors.teal[300], textDecorationLine: 'underline' },
-  codespan: {
-    fontFamily: MONO,
-    fontSize: FontSize.sm,
-    color: Colors.teal[100],
-    backgroundColor: 'rgba(255,255,255,0.07)',
-  },
+    strong: { fontWeight: FontWeight.bold },
+    em: { fontStyle: 'italic' },
+    del: { textDecorationLine: 'line-through' },
+    link: { color: colors.accent.text, textDecorationLine: 'underline' },
+    codespan: {
+      fontFamily: MONO,
+      fontSize: FontSize.sm,
+      color: colors.accent.textStrong,
+      backgroundColor: colors.surface.codeBg,
+    },
 
-  heading: { fontWeight: FontWeight.bold, marginTop: Spacing.xs },
-  headingLarge: { fontSize: FontSize.lg, lineHeight: 24 },
+    heading: { fontWeight: FontWeight.bold, marginTop: Spacing.xs },
+    headingLarge: { fontSize: FontSize.lg, lineHeight: 24 },
 
-  list: { gap: Spacing.xs },
-  listItem: { flexDirection: 'row', gap: Spacing.sm },
-  marker: { color: Colors.teal[300], minWidth: 10 },
-  markerOrdered: { minWidth: 18, fontWeight: FontWeight.semibold },
-  listBody: { flex: 1, gap: Spacing.xs },
+    list: { gap: Spacing.xs },
+    listItem: { flexDirection: 'row', gap: Spacing.sm },
+    marker: { color: colors.accent.text, minWidth: 10 },
+    markerOrdered: { minWidth: 18, fontWeight: FontWeight.semibold },
+    listBody: { flex: 1, gap: Spacing.xs },
 
-  codeBlock: {
-    backgroundColor: Colors.bg.primary,
-    borderRadius: BorderRadius.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.bg.border,
-    padding: Spacing.sm + 2,
-  },
-  codeText: { fontFamily: MONO, fontSize: FontSize.sm, lineHeight: 19, color: Colors.text.primary },
+    codeBlock: {
+      backgroundColor: colors.bg.primary,
+      borderRadius: BorderRadius.sm,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.bg.border,
+      padding: Spacing.sm + 2,
+    },
+    codeText: { fontFamily: MONO, fontSize: FontSize.sm, lineHeight: 19, color: colors.text.primary },
 
-  quote: {
-    borderLeftWidth: 3,
-    borderLeftColor: Colors.teal[600],
-    paddingLeft: Spacing.sm + 2,
-    gap: Spacing.xs,
-  },
-  quoteText: { color: Colors.text.secondary },
+    quote: {
+      borderLeftWidth: 3,
+      borderLeftColor: colors.teal[600],
+      paddingLeft: Spacing.sm + 2,
+      gap: Spacing.xs,
+    },
+    quoteText: { color: colors.text.secondary },
 
-  hr: { height: StyleSheet.hairlineWidth, backgroundColor: Colors.bg.border, marginVertical: Spacing.xs },
+    hr: { height: StyleSheet.hairlineWidth, backgroundColor: colors.bg.border, marginVertical: Spacing.xs },
 
-  table: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.bg.border,
-    borderRadius: BorderRadius.sm,
-  },
-  tableRow: { flexDirection: 'row' },
-  tableRowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.bg.border },
-  tableCell: { width: 140, padding: Spacing.sm },
-});
+    table: {
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.bg.border,
+      borderRadius: BorderRadius.sm,
+    },
+    tableRow: { flexDirection: 'row' },
+    tableRowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.bg.border },
+    tableCell: { width: 140, padding: Spacing.sm },
+  });

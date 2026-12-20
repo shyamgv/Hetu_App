@@ -8,9 +8,10 @@ import { useAuthStore } from '../../src/store/auth.store';
 import { useChatStore } from '../../src/store/chat.store';
 import { useDailyCheckInStore } from '../../src/store/dailyCheckIn.store';
 import { DailyCheckInCard } from '../../src/components/reminders/DailyCheckInCard';
-import { Colors } from '../../src/constants/colors';
+import type { ThemeColors } from '../../src/constants/colors';
 import { PressableScale } from '../../src/components/ui/PressableScale';
 import { NEW_CONVERSATION_ID, useOpenConversation } from '../../src/navigation/conversation';
+import { useTheme, useThemedStyles } from '../../src/hooks/useTheme';
 import { haptic } from '../../src/utils/haptics';
 import { BorderRadius, FontSize, FontWeight, Shadow, Spacing } from '../../src/constants/layout';
 
@@ -23,6 +24,8 @@ function getGreeting(): string {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { user } = useAuthStore();
   const conversations = useChatStore((s) => s.conversations);
   const openConversation = useOpenConversation();
@@ -40,7 +43,6 @@ export default function HomeScreen() {
     haptic.light();
     openConversation(NEW_CONVERSATION_ID);
   }
-
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -68,14 +70,14 @@ export default function HomeScreen() {
         <PressableScale style={styles.chatCta} onPress={handleNewChat} scaleTo={0.98}>
           <View style={styles.chatCtaLeft}>
             <View style={styles.chatCtaIcon}>
-              <Ionicons name="chatbubbles" size={24} color={Colors.white} />
+              <Ionicons name="chatbubbles" size={24} color={colors.white} />
             </View>
             <View>
               <Text style={styles.chatCtaTitle}>Start a conversation</Text>
               <Text style={styles.chatCtaSubtitle}>Talk to Hetu about anything</Text>
             </View>
           </View>
-          <Ionicons name="arrow-forward-circle" size={28} color={Colors.teal[300]} />
+          <Ionicons name="arrow-forward-circle" size={28} color={colors.teal[200]} />
         </PressableScale>
 
         {/* Daily check-in nudge — shown once the user has had at least one conversation */}
@@ -98,7 +100,7 @@ export default function HomeScreen() {
                 activeOpacity={0.7}
               >
                 <View style={styles.convIcon}>
-                  <Ionicons name="chatbubble-outline" size={18} color={Colors.teal[400]} />
+                  <Ionicons name="chatbubble-outline" size={18} color={colors.accent.icon} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.convTopic}>{conv.topic ?? 'Conversation'}</Text>
@@ -114,7 +116,7 @@ export default function HomeScreen() {
         {/* Empty state */}
         {conversations.length === 0 && (
           <View style={styles.emptyState}>
-            <Ionicons name="chatbubbles-outline" size={56} color={Colors.bg.border} />
+            <Ionicons name="chatbubbles-outline" size={56} color={colors.bg.border} />
             <Text style={styles.emptyTitle}>No conversations yet</Text>
             <Text style={styles.emptySubtitle}>
               Start chatting with Hetu to get personalised support
@@ -127,64 +129,65 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg.primary },
+    scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
 
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: Spacing.xl },
-  greeting: { fontSize: FontSize.md, color: Colors.text.secondary },
-  name: { fontSize: FontSize.xxl + 4, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  avatarBtn: {},
-  avatar: {
-    width: 44, height: 44, borderRadius: 22,
-    backgroundColor: Colors.teal[600], alignItems: 'center', justifyContent: 'center',
-  },
-  avatarText: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.white },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: Spacing.xl },
+    greeting: { fontSize: FontSize.md, color: colors.text.secondary },
+    name: { fontSize: FontSize.xxl + 4, fontWeight: FontWeight.bold, color: colors.text.primary },
+    avatarBtn: {},
+    avatar: {
+      width: 44, height: 44, borderRadius: 22,
+      backgroundColor: colors.teal[600], alignItems: 'center', justifyContent: 'center',
+    },
+    avatarText: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: colors.white },
 
-  chatCta: {
-    backgroundColor: Colors.teal[600],
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xl,
-    ...Shadow.teal,
-  },
-  chatCtaLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  chatCtaIcon: {
-    width: 44, height: 44, borderRadius: BorderRadius.md,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  chatCtaTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.white },
-  chatCtaSubtitle: { fontSize: FontSize.sm, color: 'rgba(255,255,255,0.7)', marginTop: 2 },
+    chatCta: {
+      backgroundColor: colors.teal[600],
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: Spacing.xl,
+      ...Shadow.teal,
+    },
+    chatCtaLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+    chatCtaIcon: {
+      width: 44, height: 44, borderRadius: BorderRadius.md,
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      alignItems: 'center', justifyContent: 'center',
+    },
+    chatCtaTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: colors.white },
+    chatCtaSubtitle: { fontSize: FontSize.sm, color: 'rgba(255,255,255,0.78)', marginTop: 2 },
 
-  section: {},
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.md },
-  sectionTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  seeAll: { fontSize: FontSize.sm, color: Colors.teal[400] },
+    section: {},
+    sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.md },
+    sectionTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: colors.text.primary },
+    seeAll: { fontSize: FontSize.sm, color: colors.accent.text, fontWeight: FontWeight.medium },
 
-  convRow: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
-    paddingVertical: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.bg.border,
-  },
-  convIcon: {
-    width: 36, height: 36, borderRadius: 18,
-    backgroundColor: Colors.bg.tertiary, alignItems: 'center', justifyContent: 'center',
-  },
-  convTopic: { fontSize: FontSize.md, color: Colors.text.primary, fontWeight: FontWeight.medium },
-  convDate: { fontSize: FontSize.xs, color: Colors.text.tertiary, marginTop: 2 },
+    convRow: {
+      flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+      paddingVertical: Spacing.md, borderBottomWidth: 1, borderBottomColor: colors.bg.border,
+    },
+    convIcon: {
+      width: 36, height: 36, borderRadius: 18,
+      backgroundColor: colors.bg.tertiary, alignItems: 'center', justifyContent: 'center',
+    },
+    convTopic: { fontSize: FontSize.md, color: colors.text.primary, fontWeight: FontWeight.medium },
+    convDate: { fontSize: FontSize.xs, color: colors.text.tertiary, marginTop: 2 },
 
-  emptyState: {
-    alignItems: 'center',
-    paddingTop: Spacing.xxxl,
-    gap: Spacing.sm,
-  },
-  emptyTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  emptySubtitle: {
-    fontSize: FontSize.md, color: Colors.text.secondary,
-    textAlign: 'center', lineHeight: 22,
-    paddingHorizontal: Spacing.lg,
-  },
-});
+    emptyState: {
+      alignItems: 'center',
+      paddingTop: Spacing.xxxl,
+      gap: Spacing.sm,
+    },
+    emptyTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: colors.text.primary },
+    emptySubtitle: {
+      fontSize: FontSize.md, color: colors.text.secondary,
+      textAlign: 'center', lineHeight: 22,
+      paddingHorizontal: Spacing.lg,
+    },
+  });

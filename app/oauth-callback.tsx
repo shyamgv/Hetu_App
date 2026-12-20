@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Colors } from '../src/constants/colors';
+import { useTheme } from '../src/hooks/useTheme';
 
 /**
  * Landing spot for the OAuth redirect (hetu://oauth-callback, see OAUTH_REDIRECT_URL).
@@ -13,6 +13,7 @@ import { Colors } from '../src/constants/colors';
  */
 export default function OAuthCallback() {
   const router = useRouter();
+  const { colors } = useTheme();
 
   useEffect(() => {
     if (router.canGoBack()) router.back();
@@ -20,8 +21,8 @@ export default function OAuthCallback() {
   }, [router]);
 
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.bg.primary }}>
-      <ActivityIndicator size="large" color={Colors.teal[500]} />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg.primary }}>
+      <ActivityIndicator size="large" color={colors.teal[500]} />
     </View>
   );
 }

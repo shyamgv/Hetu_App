@@ -15,8 +15,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 import { takeFreshMessage, type ChatMessage } from '../../store/chat.store';
 import { haptic } from '../../utils/haptics';
 import { Markdown, hasWideBlocks } from './Markdown';
@@ -72,6 +73,8 @@ export const MessageBubble = memo(function MessageBubble({
   onRetry,
   onDiscard,
 }: MessageBubbleProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const isUser = message.role === 'user';
   // Decided once, when the bubble first appears
   const [animateIn] = useState(() => takeFreshMessage(message.id));
@@ -82,7 +85,7 @@ export const MessageBubble = memo(function MessageBubble({
       entering={animateIn ? riseIn : undefined}
       style={[styles.row, isUser ? styles.rowUser : styles.rowAssistant]}
     >
-      {!isUser && <Avatar />}
+      {!isUser && <Avatar styles={styles} />}
 
       {isUser && canEdit && !isEditing && (
         <Pressable
@@ -92,7 +95,7 @@ export const MessageBubble = memo(function MessageBubble({
           accessibilityRole="button"
           accessibilityLabel="Edit message"
         >
-          <Ionicons name="pencil-outline" size={16} color={Colors.text.secondary} />
+          <Ionicons name="pencil-outline" size={16} color={colors.text.secondary} />
         </Pressable>
       )}
 
@@ -159,7 +162,7 @@ export const MessageBubble = memo(function MessageBubble({
               accessibilityRole="button"
               accessibilityLabel={`${message.failed.reason}. Retry`}
             >
-              <Ionicons name="alert-circle" size={15} color={Colors.sentiment.negative} />
+              <Ionicons name="alert-circle" size={15} color={colors.sentiment.negative} />
               <Text style={styles.failedText} numberOfLines={2}>
                 {message.failed.reason} · <Text style={styles.failedAction}>Retry</Text>
               </Text>
@@ -170,18 +173,18 @@ export const MessageBubble = memo(function MessageBubble({
               accessibilityRole="button"
               accessibilityLabel="Remove message"
             >
-              <Ionicons name="close" size={16} color={Colors.text.tertiary} />
+              <Ionicons name="close" size={16} color={colors.text.tertiary} />
             </Pressable>
           </View>
         )}
 
-        {!isUser && <CopyButton content={message.content} />}
+        {!isUser && <CopyButton content={message.content} styles={styles} colors={colors} />}
       </View>
     </Animated.View>
   );
 });
 
-function Avatar() {
+function Avatar({ styles }: { styles: ReturnType<typeof createStyles> }) {
   return (
     <View style={styles.avatar}>
       <Text style={styles.avatarText}>H</Text>
@@ -190,7 +193,15 @@ function Avatar() {
 }
 
 /** One-tap copy under each reply; the icon turns into a tick to confirm. */
-function CopyButton({ content }: { content: string }) {
+function CopyButton({
+  content,
+  styles,
+  colors,
+}: {
+  content: string;
+  styles: ReturnType<typeof createStyles>;
+  colors: ThemeColors;
+}) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -214,13 +225,19 @@ function CopyButton({ content }: { content: string }) {
       <Ionicons
         name={copied ? 'checkmark' : 'copy-outline'}
         size={15}
-        color={copied ? Colors.sentiment.positive : Colors.text.tertiary}
+        color={copied ? colors.sentiment.positive : colors.text.tertiary}
       />
     </Pressable>
   );
 }
 
-function TypingDot({ index }: { index: number }) {
+function TypingDot({
+  index,
+  styles,
+}: {
+  index: number;
+  styles: ReturnType<typeof createStyles>;
+}) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -244,13 +261,15 @@ function TypingDot({ index }: { index: number }) {
 }
 
 export function TypingIndicator() {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Animated.View entering={FadeIn.duration(180)} style={[styles.row, styles.rowAssistant]}>
-      <Avatar />
+      <Avatar styles={styles} />
       <View style={[styles.bubble, styles.bubbleAssistant, styles.typingBubble]}>
         <View style={styles.dots} accessibilityLabel="Hetu is typing">
           {[0, 1, 2].map((i) => (
-            <TypingDot key={i} index={i} />
+            <TypingDot key={i} index={i} styles={styles} />
           ))}
         </View>
       </View>
@@ -258,96 +277,97 @@ export function TypingIndicator() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    marginVertical: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-    gap: Spacing.sm,
-    alignItems: 'flex-end',
-  },
-  rowUser: { justifyContent: 'flex-end' },
-  rowAssistant: { justifyContent: 'flex-start' },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      marginVertical: Spacing.xs,
+      paddingHorizontal: Spacing.md,
+      gap: Spacing.sm,
+      alignItems: 'flex-end',
+    },
+    rowUser: { justifyContent: 'flex-end' },
+    rowAssistant: { justifyContent: 'flex-start' },
 
-  column: { maxWidth: '82%', gap: Spacing.xs },
-  columnUser: { alignItems: 'flex-end' },
-  columnAssistant: { alignItems: 'flex-start', flexShrink: 1 },
-  columnEditing: { width: '85%', maxWidth: '90%' },
+    column: { maxWidth: '82%', gap: Spacing.xs },
+    columnUser: { alignItems: 'flex-end' },
+    columnAssistant: { alignItems: 'flex-start', flexShrink: 1 },
+    columnEditing: { width: '85%', maxWidth: '90%' },
 
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.teal[600],
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
-  avatarText: { color: Colors.white, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
+    avatar: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.teal[600],
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'flex-start',
+    },
+    avatarText: { color: colors.white, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 
-  editBtn: { padding: Spacing.xs, alignSelf: 'center' },
+    editBtn: { padding: Spacing.xs, alignSelf: 'center' },
 
-  bubble: {
-    borderRadius: BorderRadius.lg,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm + 2,
-  },
-  bubbleUser: { backgroundColor: Colors.teal[600], borderBottomRightRadius: 4 },
-  bubbleAssistant: {
-    backgroundColor: Colors.bg.tertiary,
-    borderTopLeftRadius: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.bg.border,
-  },
-  bubbleWide: { alignSelf: 'stretch' },
-  bubbleFailed: { opacity: 0.75 },
-  bubbleEditing: { alignSelf: 'stretch' },
-  bubblePressed: { opacity: 0.85 },
+    bubble: {
+      borderRadius: BorderRadius.lg,
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.sm + 2,
+    },
+    bubbleUser: { backgroundColor: colors.teal[600], borderBottomRightRadius: 4 },
+    bubbleAssistant: {
+      backgroundColor: colors.surface.assistantBubble,
+      borderTopLeftRadius: 4,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.bg.border,
+    },
+    bubbleWide: { alignSelf: 'stretch' },
+    bubbleFailed: { opacity: 0.75 },
+    bubbleEditing: { alignSelf: 'stretch' },
+    bubblePressed: { opacity: 0.85 },
 
-  text: { fontSize: FontSize.md, lineHeight: 22 },
-  textUser: { color: Colors.white },
+    text: { fontSize: FontSize.md, lineHeight: 22 },
+    textUser: { color: colors.white },
 
-  time: { fontSize: FontSize.xs, marginTop: 4, alignSelf: 'flex-end' },
-  timeUser: { color: 'rgba(255,255,255,0.7)' },
-  timeAssistant: { color: Colors.text.tertiary },
+    time: { fontSize: FontSize.xs, marginTop: 4, alignSelf: 'flex-end' },
+    timeUser: { color: 'rgba(255,255,255,0.78)' },
+    timeAssistant: { color: colors.text.tertiary },
 
-  failedRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  failedRetry: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
-  failedText: { color: Colors.sentiment.negative, fontSize: FontSize.xs, flexShrink: 1 },
-  failedAction: { fontWeight: FontWeight.bold, textDecorationLine: 'underline' },
+    failedRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+    failedRetry: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+    failedText: { color: colors.sentiment.negative, fontSize: FontSize.xs, flexShrink: 1 },
+    failedAction: { fontWeight: FontWeight.bold, textDecorationLine: 'underline' },
 
-  copyBtn: { padding: 4, marginLeft: 2 },
+    copyBtn: { padding: 4, marginLeft: 2 },
 
-  editContainer: { gap: Spacing.sm, width: '100%' },
-  editInput: {
-    backgroundColor: Colors.bg.secondary,
-    color: Colors.text.primary,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.sm,
-    minHeight: 60,
-    maxHeight: 180,
-    fontSize: FontSize.md,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-  },
-  editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.sm },
-  cancelBtn: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-    justifyContent: 'center',
-  },
-  cancelBtnText: { color: Colors.white, fontSize: FontSize.xs, fontWeight: FontWeight.semibold, opacity: 0.85 },
-  saveBtn: {
-    backgroundColor: Colors.teal[800],
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs + 2,
-    borderRadius: BorderRadius.sm,
-  },
-  saveBtnDisabled: { opacity: 0.5 },
-  saveBtnText: { color: Colors.white, fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+    editContainer: { gap: Spacing.sm, width: '100%' },
+    editInput: {
+      backgroundColor: colors.bg.secondary,
+      color: colors.text.primary,
+      borderRadius: BorderRadius.md,
+      padding: Spacing.sm,
+      minHeight: 60,
+      maxHeight: 180,
+      fontSize: FontSize.md,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+    },
+    editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.sm },
+    cancelBtn: {
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.sm,
+      justifyContent: 'center',
+    },
+    cancelBtnText: { color: colors.white, fontSize: FontSize.xs, fontWeight: FontWeight.semibold, opacity: 0.85 },
+    saveBtn: {
+      backgroundColor: colors.teal[800],
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs + 2,
+      borderRadius: BorderRadius.sm,
+    },
+    saveBtnDisabled: { opacity: 0.5 },
+    saveBtnText: { color: colors.white, fontSize: FontSize.xs, fontWeight: FontWeight.bold },
 
-  typingBubble: { paddingVertical: Spacing.md },
-  dots: { flexDirection: 'row', gap: 6, alignItems: 'center', height: 10 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.teal[400] },
-});
+    typingBubble: { paddingVertical: Spacing.md },
+    dots: { flexDirection: 'row', gap: 6, alignItems: 'center', height: 10 },
+    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent.icon },
+  });

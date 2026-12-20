@@ -6,8 +6,9 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 import { PressableScale } from './PressableScale';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -33,6 +34,8 @@ export function Button({
   textStyle,
   fullWidth = true,
 }: ButtonProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const isDisabled = disabled || loading;
 
   return (
@@ -52,7 +55,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'primary' ? Colors.white : Colors.teal[500]}
+          color={variant === 'primary' || variant === 'danger' ? colors.white : colors.teal[500]}
         />
       ) : (
         <Text style={[styles.label, styles[`${variant}Label`], textStyle]}>
@@ -63,53 +66,54 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    height: 52,
-    borderRadius: BorderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
-  fullWidth: {
-    width: '100%',
-  },
-  disabled: {
-    opacity: 0.5,
-  },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    base: {
+      height: 52,
+      borderRadius: BorderRadius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: Spacing.lg,
+    },
+    fullWidth: {
+      width: '100%',
+    },
+    disabled: {
+      opacity: 0.5,
+    },
 
-  // Variants
-  primary: {
-    backgroundColor: Colors.teal[600],
-  },
-  secondary: {
-    backgroundColor: Colors.bg.tertiary,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-  },
-  ghost: {
-    backgroundColor: Colors.transparent,
-  },
-  danger: {
-    backgroundColor: '#7F1D1D',
-  },
+    // Variants
+    primary: {
+      backgroundColor: colors.teal[600],
+    },
+    secondary: {
+      backgroundColor: colors.bg.tertiary,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+    },
+    ghost: {
+      backgroundColor: colors.transparent,
+    },
+    danger: {
+      backgroundColor: colors.surface.dangerBg,
+    },
 
-  // Labels
-  label: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.semibold,
-    letterSpacing: 0.2,
-  },
-  primaryLabel: {
-    color: Colors.white,
-  },
-  secondaryLabel: {
-    color: Colors.text.primary,
-  },
-  ghostLabel: {
-    color: Colors.teal[400],
-  },
-  dangerLabel: {
-    color: Colors.white,
-  },
-});
+    // Labels
+    label: {
+      fontSize: FontSize.md,
+      fontWeight: FontWeight.semibold,
+      letterSpacing: 0.2,
+    },
+    primaryLabel: {
+      color: colors.white,
+    },
+    secondaryLabel: {
+      color: colors.text.primary,
+    },
+    ghostLabel: {
+      color: colors.accent.text,
+    },
+    dangerLabel: {
+      color: colors.white,
+    },
+  });

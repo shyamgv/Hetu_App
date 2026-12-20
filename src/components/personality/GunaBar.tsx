@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
-import { Colors, getGunaColor } from '../../constants/colors';
+import { View, Text, StyleSheet } from 'react-native';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 
 interface GunaBarProps {
   sattva: number; // 0–100 stored as int (raw * 100 in DB)
@@ -18,6 +19,9 @@ function normalizeGuna(val: number): number {
 }
 
 export function GunaBar({ sattva, rajas, tamas, showLabels = true, compact = false }: GunaBarProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   const s = normalizeGuna(sattva);
   const r = normalizeGuna(rajas);
   const t = normalizeGuna(tamas);
@@ -33,23 +37,33 @@ export function GunaBar({ sattva, rajas, tamas, showLabels = true, compact = fal
     <View style={styles.container}>
       {/* Stacked bar */}
       <View style={[styles.track, { height: barH }]}>
-        <View style={[styles.segment, { width: `${sW}%`, backgroundColor: Colors.sattva.main }]} />
-        <View style={[styles.segment, { width: `${rW}%`, backgroundColor: Colors.rajas.main }]} />
-        <View style={[styles.segment, { width: `${tW}%`, backgroundColor: Colors.tamas.main }]} />
+        <View style={[styles.segment, { width: `${sW}%`, backgroundColor: colors.sattva.main }]} />
+        <View style={[styles.segment, { width: `${rW}%`, backgroundColor: colors.rajas.main }]} />
+        <View style={[styles.segment, { width: `${tW}%`, backgroundColor: colors.tamas.main }]} />
       </View>
 
       {showLabels && (
         <View style={styles.labels}>
-          <GunaLabel name="Sattva" value={s} color={Colors.sattva.main} />
-          <GunaLabel name="Rajas"  value={r} color={Colors.rajas.main} />
-          <GunaLabel name="Tamas"  value={t} color={Colors.tamas.main} />
+          <GunaLabel name="Sattva" value={s} color={colors.sattva.main} styles={styles} />
+          <GunaLabel name="Rajas"  value={r} color={colors.rajas.main} styles={styles} />
+          <GunaLabel name="Tamas"  value={t} color={colors.tamas.main} styles={styles} />
         </View>
       )}
     </View>
   );
 }
 
-function GunaLabel({ name, value, color }: { name: string; value: number; color: string }) {
+function GunaLabel({
+  name,
+  value,
+  color,
+  styles,
+}: {
+  name: string;
+  value: number;
+  color: string;
+  styles: ReturnType<typeof createStyles>;
+}) {
   return (
     <View style={styles.labelRow}>
       <View style={[styles.dot, { backgroundColor: color }]} />
@@ -59,40 +73,41 @@ function GunaLabel({ name, value, color }: { name: string; value: number; color:
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-  },
-  track: {
-    flexDirection: 'row',
-    borderRadius: BorderRadius.full,
-    overflow: 'hidden',
-    backgroundColor: Colors.bg.border,
-  },
-  segment: {
-    height: '100%',
-  },
-  labels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: Spacing.sm,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  labelName: {
-    fontSize: FontSize.xs,
-    color: Colors.text.secondary,
-  },
-  labelValue: {
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.semibold,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      width: '100%',
+    },
+    track: {
+      flexDirection: 'row',
+      borderRadius: BorderRadius.full,
+      overflow: 'hidden',
+      backgroundColor: colors.bg.border,
+    },
+    segment: {
+      height: '100%',
+    },
+    labels: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: Spacing.sm,
+    },
+    labelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    labelName: {
+      fontSize: FontSize.xs,
+      color: colors.text.secondary,
+    },
+    labelValue: {
+      fontSize: FontSize.xs,
+      fontWeight: FontWeight.semibold,
+    },
+  });

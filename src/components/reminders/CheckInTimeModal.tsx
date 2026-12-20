@@ -16,8 +16,9 @@ import { CHECKIN_PRESETS, formatCheckInTime } from '../../services/dailyCheckIn'
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PressableScale } from '../ui/PressableScale';
 import { haptic } from '../../utils/haptics';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 
 // Short, plain slide up: no spring, so the sheet opens calmly without shaking or bouncing
 const sheetEntering = SlideInDown.duration(220).easing(Easing.out(Easing.cubic));
@@ -77,6 +78,8 @@ function CheckInTimeModalContent({
   onClose,
 }: CheckInTimeModalProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [hour, setHour] = useState(initialHour);
   const [minute, setMinute] = useState(initialMinute);
   const [saving, setSaving] = useState(false);
@@ -153,7 +156,7 @@ function CheckInTimeModalContent({
                 <Ionicons
                   name={preset.icon}
                   size={15}
-                  color={active ? Colors.teal[300] : Colors.text.tertiary}
+                  color={active ? colors.accent.icon : colors.text.tertiary}
                 />
                 <View>
                   <Text style={[styles.presetLabel, active && styles.presetLabelActive]}>
@@ -185,7 +188,7 @@ function CheckInTimeModalContent({
           accessibilityRole="button"
         >
           {saving ? (
-            <ActivityIndicator size="small" color={Colors.white} />
+            <ActivityIndicator size="small" color={colors.white} />
           ) : (
             <Text style={styles.confirmText}>{buttonText}</Text>
           )}
@@ -199,108 +202,109 @@ function CheckInTimeModalContent({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-  },
-  card: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: Colors.bg.secondary,
-    borderTopLeftRadius: BorderRadius.xl,
-    borderTopRightRadius: BorderRadius.xl,
-    borderTopWidth: 1,
-    borderColor: Colors.bg.border,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Colors.bg.border,
-    marginBottom: Spacing.xs,
-  },
-  title: {
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-  },
-  subtitle: {
-    fontSize: FontSize.sm,
-    color: Colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 20,
-    paddingHorizontal: Spacing.sm,
-  },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    backdrop: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: colors.surface.backdrop,
+    },
+    card: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.bg.secondary,
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      borderTopWidth: 1,
+      borderColor: colors.bg.border,
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.sm,
+      alignItems: 'center',
+      gap: Spacing.md,
+    },
+    handle: {
+      width: 36,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.bg.border,
+      marginBottom: Spacing.xs,
+    },
+    title: {
+      fontSize: FontSize.xl,
+      fontWeight: FontWeight.bold,
+      color: colors.text.primary,
+    },
+    subtitle: {
+      fontSize: FontSize.sm,
+      color: colors.text.secondary,
+      textAlign: 'center',
+      lineHeight: 20,
+      paddingHorizontal: Spacing.sm,
+    },
 
-  presets: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
-  presetChip: {
-    width: '48%',
-    flexGrow: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingVertical: Spacing.sm + 2,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.bg.tertiary,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-  },
-  presetChipActive: {
-    backgroundColor: Colors.teal[600] + '28',
-    borderColor: Colors.teal[500],
-  },
-  presetChipPressed: {
-    opacity: 0.8,
-  },
-  presetLabel: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semibold,
-    color: Colors.text.primary,
-  },
-  presetLabelActive: {
-    color: Colors.teal[200],
-  },
-  presetTime: {
-    fontSize: FontSize.xs,
-    color: Colors.text.tertiary,
-    marginTop: 1,
-  },
-  presetTimeActive: {
-    color: Colors.teal[300],
-  },
+    presets: {
+      width: '100%',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: Spacing.sm,
+    },
+    presetChip: {
+      width: '48%',
+      flexGrow: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+      paddingVertical: Spacing.sm + 2,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.md,
+      backgroundColor: colors.bg.tertiary,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+    },
+    presetChipActive: {
+      backgroundColor: colors.accent.softBg,
+      borderColor: colors.teal[500],
+    },
+    presetChipPressed: {
+      opacity: 0.8,
+    },
+    presetLabel: {
+      fontSize: FontSize.sm,
+      fontWeight: FontWeight.semibold,
+      color: colors.text.primary,
+    },
+    presetLabelActive: {
+      color: colors.accent.textStrong,
+    },
+    presetTime: {
+      fontSize: FontSize.xs,
+      color: colors.text.tertiary,
+      marginTop: 1,
+    },
+    presetTimeActive: {
+      color: colors.accent.text,
+    },
 
-  confirmBtn: {
-    width: '100%',
-    backgroundColor: Colors.teal[600],
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
-    alignItems: 'center',
-    marginTop: Spacing.xs,
-  },
-  confirmBtnDisabled: {
-    opacity: 0.6,
-  },
-  confirmText: {
-    color: Colors.white,
-    fontWeight: FontWeight.bold,
-    fontSize: FontSize.md,
-  },
-  cancelText: {
-    color: Colors.text.tertiary,
-    fontSize: FontSize.md,
-    paddingVertical: Spacing.xs,
-  },
-});
+    confirmBtn: {
+      width: '100%',
+      backgroundColor: colors.teal[600],
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.md,
+      alignItems: 'center',
+      marginTop: Spacing.xs,
+    },
+    confirmBtnDisabled: {
+      opacity: 0.6,
+    },
+    confirmText: {
+      color: colors.white,
+      fontWeight: FontWeight.bold,
+      fontSize: FontSize.md,
+    },
+    cancelText: {
+      color: colors.text.tertiary,
+      fontSize: FontSize.md,
+      paddingVertical: Spacing.xs,
+    },
+  });

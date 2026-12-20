@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 import {
   cancelRecording,
   preloadVoiceModel,
@@ -31,6 +32,8 @@ interface ComposerProps {
  * while Hetu replies, so the user can write their next message meanwhile.
  */
 export function Composer({ isSending, onSend, onStop }: ComposerProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [input, setInput] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -89,12 +92,12 @@ export function Composer({ isSending, onSend, onStop }: ComposerProps) {
       <TextInput
         style={styles.input}
         placeholder={isRecording ? 'Listening…' : 'Message Hetu…'}
-        placeholderTextColor={Colors.text.tertiary}
+        placeholderTextColor={colors.text.tertiary}
         value={input}
         onChangeText={setInput}
         multiline
         maxLength={2000}
-        selectionColor={Colors.teal[400]}
+        selectionColor={colors.accent.icon}
         accessibilityLabel="Message"
       />
 
@@ -106,9 +109,13 @@ export function Composer({ isSending, onSend, onStop }: ComposerProps) {
           accessibilityLabel={isRecording ? 'Stop recording' : 'Record a voice message'}
         >
           {isTranscribing ? (
-            <ActivityIndicator size="small" color={Colors.white} />
+            <ActivityIndicator size="small" color={isRecording ? colors.white : colors.text.primary} />
           ) : (
-            <Ionicons name={isRecording ? 'radio-button-on' : 'mic-outline'} size={20} color={Colors.white} />
+            <Ionicons
+              name={isRecording ? 'radio-button-on' : 'mic-outline'}
+              size={20}
+              color={isRecording ? colors.white : colors.text.primary}
+            />
           )}
         </PressableScale>
       )}
@@ -123,7 +130,7 @@ export function Composer({ isSending, onSend, onStop }: ComposerProps) {
             }}
             accessibilityLabel="Stop"
           >
-            <Ionicons name="square" size={14} color={Colors.white} />
+            <Ionicons name="square" size={14} color={colors.white} />
           </PressableScale>
         </Animated.View>
       ) : (
@@ -134,7 +141,7 @@ export function Composer({ isSending, onSend, onStop }: ComposerProps) {
             disabled={!canSend}
             accessibilityLabel="Send"
           >
-            <Ionicons name="arrow-up" size={20} color={canSend ? Colors.white : Colors.text.tertiary} />
+            <Ionicons name="arrow-up" size={20} color={canSend ? colors.white : colors.text.tertiary} />
           </PressableScale>
         </Animated.View>
       )}
@@ -142,46 +149,47 @@ export function Composer({ isSending, onSend, onStop }: ComposerProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.bg.border,
-    backgroundColor: Colors.bg.secondary,
-  },
-  input: {
-    flex: 1,
-    minHeight: 44,
-    maxHeight: 140,
-    backgroundColor: Colors.bg.tertiary,
-    borderRadius: 22,
-    paddingHorizontal: Spacing.md,
-    paddingTop: Platform.OS === 'ios' ? 12 : 10,
-    paddingBottom: Platform.OS === 'ios' ? 12 : 10,
-    color: Colors.text.primary,
-    fontSize: FontSize.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.bg.border,
-    textAlignVertical: 'center',
-  },
-  roundBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: BorderRadius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendBtn: { backgroundColor: Colors.teal[600] },
-  sendBtnDisabled: { backgroundColor: Colors.bg.tertiary },
-  micBtn: {
-    backgroundColor: Colors.bg.tertiary,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.bg.border,
-  },
-  micBtnActive: { backgroundColor: Colors.urgency.high, borderColor: Colors.urgency.high },
-  stopBtn: { backgroundColor: Colors.urgency.high },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    bar: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: Spacing.sm,
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.bg.border,
+      backgroundColor: colors.bg.secondary,
+    },
+    input: {
+      flex: 1,
+      minHeight: 44,
+      maxHeight: 140,
+      backgroundColor: colors.bg.tertiary,
+      borderRadius: 22,
+      paddingHorizontal: Spacing.md,
+      paddingTop: Platform.OS === 'ios' ? 12 : 10,
+      paddingBottom: Platform.OS === 'ios' ? 12 : 10,
+      color: colors.text.primary,
+      fontSize: FontSize.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.bg.border,
+      textAlignVertical: 'center',
+    },
+    roundBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: BorderRadius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sendBtn: { backgroundColor: colors.teal[600] },
+    sendBtnDisabled: { backgroundColor: colors.bg.tertiary },
+    micBtn: {
+      backgroundColor: colors.bg.tertiary,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.bg.border,
+    },
+    micBtnActive: { backgroundColor: colors.urgency.high, borderColor: colors.urgency.high },
+    stopBtn: { backgroundColor: colors.urgency.high },
+  });

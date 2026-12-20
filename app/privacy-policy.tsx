@@ -5,12 +5,15 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { PolicyDocument } from '../src/components/privacy/PolicyDocument';
 import { openPrivacyPolicy } from '../src/utils/privacy';
-import { Colors } from '../src/constants/colors';
+import type { ThemeColors } from '../src/constants/colors';
 import { FontSize, FontWeight, Spacing } from '../src/constants/layout';
+import { useTheme, useThemedStyles } from '../src/hooks/useTheme';
 
 /** The privacy policy for reading again later (Profile → Privacy Policy). Nothing to accept here. */
 export default function PrivacyPolicyScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -21,11 +24,11 @@ export default function PrivacyPolicyScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back"
         >
-          <Ionicons name="arrow-back" size={24} color={Colors.text.primary} />
+          <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
         </TouchableOpacity>
         <TouchableOpacity onPress={openPrivacyPolicy} accessibilityRole="link" style={styles.webLink}>
           <Text style={styles.webLinkText}>View on website</Text>
-          <Ionicons name="open-outline" size={16} color={Colors.teal[400]} />
+          <Ionicons name="open-outline" size={16} color={colors.accent.icon} />
         </TouchableOpacity>
       </View>
       <PolicyDocument />
@@ -33,15 +36,16 @@ export default function PrivacyPolicyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
-  },
-  webLink: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  webLinkText: { color: Colors.teal[400], fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg.primary },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.sm,
+    },
+    webLink: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+    webLinkText: { color: colors.accent.text, fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+  });

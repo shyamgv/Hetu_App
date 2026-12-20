@@ -4,8 +4,9 @@ import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 import type { ChatMessage } from '../../store/chat.store';
 import { haptic } from '../../utils/haptics';
 import { showToast } from '../ui/Toast';
@@ -27,6 +28,8 @@ interface MessageActionsSheetProps {
  */
 export function MessageActionsSheet({ message, canEdit, onEdit, onClose }: MessageActionsSheetProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [mode, setMode] = useState<'menu' | 'select'>('menu');
 
   useEffect(() => {
@@ -55,8 +58,8 @@ export function MessageActionsSheet({ message, canEdit, onEdit, onClose }: Messa
           <Text style={styles.preview} numberOfLines={3}>
             {message.content}
           </Text>
-          <Action icon="copy-outline" label="Copy" onPress={copy} />
-          <Action icon="text-outline" label="Select text" onPress={() => setMode('select')} />
+          <Action icon="copy-outline" label="Copy" onPress={copy} styles={styles} colors={colors} />
+          <Action icon="text-outline" label="Select text" onPress={() => setMode('select')} styles={styles} colors={colors} />
           {canEdit && (
             <Action
               icon="pencil-outline"
@@ -65,6 +68,8 @@ export function MessageActionsSheet({ message, canEdit, onEdit, onClose }: Messa
                 onClose();
                 onEdit(message);
               }}
+              styles={styles}
+              colors={colors}
             />
           )}
         </Animated.View>
@@ -80,7 +85,7 @@ export function MessageActionsSheet({ message, canEdit, onEdit, onClose }: Messa
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.selectBody}>
-            <SelectableText text={message.content} />
+            <SelectableText text={message.content} styles={styles} colors={colors} />
           </ScrollView>
         </Animated.View>
       )}
@@ -92,7 +97,15 @@ export function MessageActionsSheet({ message, canEdit, onEdit, onClose }: Messa
  * Text the user can select part of. Android's selectable Text supports that; on iOS it only
  * offers to copy everything, so a read-only text view is used there instead.
  */
-function SelectableText({ text }: { text: string }) {
+function SelectableText({
+  text,
+  styles,
+  colors,
+}: {
+  text: string;
+  styles: ReturnType<typeof createStyles>;
+  colors: ThemeColors;
+}) {
   if (Platform.OS === 'ios') {
     return (
       <TextInput
@@ -105,7 +118,7 @@ function SelectableText({ text }: { text: string }) {
     );
   }
   return (
-    <Text selectable selectionColor={Colors.teal[300]} style={styles.selectText}>
+    <Text selectable selectionColor={colors.accent.icon} style={styles.selectText}>
       {text}
     </Text>
   );
@@ -115,10 +128,14 @@ function Action({
   icon,
   label,
   onPress,
+  styles,
+  colors,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
+  styles: ReturnType<typeof createStyles>;
+  colors: ThemeColors;
 }) {
   return (
     <Pressable
@@ -126,66 +143,67 @@ function Action({
       style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
       accessibilityRole="button"
     >
-      <Ionicons name={icon} size={20} color={Colors.text.primary} />
+      <Ionicons name={icon} size={20} color={colors.text.primary} />
       <Text style={styles.actionLabel}>{label}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)' },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: Colors.bg.secondary,
-    borderTopLeftRadius: BorderRadius.xl,
-    borderTopRightRadius: BorderRadius.xl,
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.sm,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Colors.bg.border,
-    marginBottom: Spacing.md,
-  },
-  preview: {
-    color: Colors.text.secondary,
-    fontSize: FontSize.sm,
-    lineHeight: 19,
-    paddingHorizontal: Spacing.sm,
-    marginBottom: Spacing.sm,
-  },
-  action: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.sm,
-    borderRadius: BorderRadius.md,
-  },
-  actionPressed: { backgroundColor: Colors.bg.tertiary },
-  actionLabel: { color: Colors.text.primary, fontSize: FontSize.md, fontWeight: FontWeight.medium },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surface.sheetBackdrop },
+    sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.bg.secondary,
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      paddingHorizontal: Spacing.md,
+      paddingTop: Spacing.sm,
+    },
+    handle: {
+      alignSelf: 'center',
+      width: 36,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.bg.border,
+      marginBottom: Spacing.md,
+    },
+    preview: {
+      color: colors.text.secondary,
+      fontSize: FontSize.sm,
+      lineHeight: 19,
+      paddingHorizontal: Spacing.sm,
+      marginBottom: Spacing.sm,
+    },
+    action: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.md,
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.sm,
+      borderRadius: BorderRadius.md,
+    },
+    actionPressed: { backgroundColor: colors.bg.tertiary },
+    actionLabel: { color: colors.text.primary, fontSize: FontSize.md, fontWeight: FontWeight.medium },
 
-  selectSheet: { top: 0 },
-  selectHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.sm,
-  },
-  selectTitle: { color: Colors.text.primary, fontSize: FontSize.lg, fontWeight: FontWeight.semibold },
-  done: { color: Colors.teal[300], fontSize: FontSize.md, fontWeight: FontWeight.semibold },
-  selectBody: { padding: Spacing.sm, paddingBottom: Spacing.xl },
-  selectText: {
-    color: Colors.text.primary,
-    fontSize: FontSize.md,
-    lineHeight: 22,
-    padding: 0,
-  },
-});
+    selectSheet: { top: 0 },
+    selectHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: Spacing.sm,
+    },
+    selectTitle: { color: colors.text.primary, fontSize: FontSize.lg, fontWeight: FontWeight.semibold },
+    done: { color: colors.accent.text, fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+    selectBody: { padding: Spacing.sm, paddingBottom: Spacing.xl },
+    selectText: {
+      color: colors.text.primary,
+      fontSize: FontSize.md,
+      lineHeight: 22,
+      padding: 0,
+    },
+  });

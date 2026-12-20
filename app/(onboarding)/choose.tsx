@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../src/components/ui/Button';
-import { Colors } from '../../src/constants/colors';
+import type { ThemeColors } from '../../src/constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../src/constants/layout';
+import { useTheme, useThemedStyles } from '../../src/hooks/useTheme';
 import { useAuthStore } from '../../src/store/auth.store';
 import { SQLiteService } from '../../src/db/sqlite';
 import { OnboardingService } from '../../src/services/onboarding.service';
@@ -18,6 +19,9 @@ const TRUST_POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
 
 export default function ChooseHowToStart() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   // Skipping leaves the user without Guna scores, so chat stays on the light path until their
   // first conversation has been analysed (see engineFlag in the chat store)
   function skipQuiz() {
@@ -56,7 +60,7 @@ export default function ChooseHowToStart() {
         <View style={styles.trustCard}>
           <View style={styles.trustCardHeader}>
             <View style={styles.trustIconBadge}>
-              <Ionicons name="shield-checkmark" size={18} color={Colors.teal[400]} />
+              <Ionicons name="shield-checkmark" size={18} color={colors.accent.icon} />
             </View>
             <Text style={styles.trustCardTitle}>Your data stays yours</Text>
           </View>
@@ -65,7 +69,7 @@ export default function ChooseHowToStart() {
               <Ionicons
                 name={point.icon}
                 size={16}
-                color={Colors.teal[400]}
+                color={colors.accent.icon}
                 style={styles.trustRowIcon}
               />
               <Text style={styles.trustRowText}>{point.text}</Text>
@@ -95,84 +99,85 @@ export default function ChooseHowToStart() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  scrollContent: {
-    flexGrow: 1,
-    padding: Spacing.lg,
-    paddingTop: Spacing.xl,
-    justifyContent: 'center',
-  },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg.primary },
+    scrollContent: {
+      flexGrow: 1,
+      padding: Spacing.lg,
+      paddingTop: Spacing.xl,
+      justifyContent: 'center',
+    },
 
-  header: { marginBottom: Spacing.lg },
-  title: {
-    fontSize: FontSize.xxl,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-    marginBottom: Spacing.sm,
-    lineHeight: FontSize.xxl * 1.25,
-  },
-  subtitle: {
-    fontSize: FontSize.md,
-    color: Colors.text.secondary,
-    lineHeight: FontSize.md * 1.45,
-  },
+    header: { marginBottom: Spacing.lg },
+    title: {
+      fontSize: FontSize.xxl,
+      fontWeight: FontWeight.bold,
+      color: colors.text.primary,
+      marginBottom: Spacing.sm,
+      lineHeight: FontSize.xxl * 1.25,
+    },
+    subtitle: {
+      fontSize: FontSize.md,
+      color: colors.text.secondary,
+      lineHeight: FontSize.md * 1.45,
+    },
 
-  trustCard: {
-    backgroundColor: Colors.bg.tertiary,
-    borderRadius: BorderRadius.lg,
-    borderWidth: 1,
-    borderColor: Colors.bg.border,
-    padding: Spacing.md,
-    marginBottom: Spacing.xl,
-  },
-  trustCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.sm,
-  },
-  trustIconBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.teal[600] + '26',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.sm,
-  },
-  trustCardTitle: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.semibold,
-    color: Colors.text.primary,
-  },
-  trustRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: Spacing.sm,
-  },
-  trustRowIcon: {
-    marginTop: 2,
-    marginRight: Spacing.sm,
-  },
-  trustRowText: {
-    flex: 1,
-    fontSize: FontSize.sm,
-    color: Colors.text.secondary,
-    lineHeight: FontSize.sm * 1.45,
-  },
+    trustCard: {
+      backgroundColor: colors.bg.secondary,
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderColor: colors.bg.border,
+      padding: Spacing.md,
+      marginBottom: Spacing.xl,
+    },
+    trustCardHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: Spacing.sm,
+    },
+    trustIconBadge: {
+      width: 28,
+      height: 28,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.accent.softBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: Spacing.sm,
+    },
+    trustCardTitle: {
+      fontSize: FontSize.md,
+      fontWeight: FontWeight.semibold,
+      color: colors.text.primary,
+    },
+    trustRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginTop: Spacing.sm,
+    },
+    trustRowIcon: {
+      marginTop: 2,
+      marginRight: Spacing.sm,
+    },
+    trustRowText: {
+      flex: 1,
+      fontSize: FontSize.sm,
+      color: colors.text.secondary,
+      lineHeight: FontSize.sm * 1.45,
+    },
 
-  section: {},
-  sectionTitle: {
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-    marginBottom: Spacing.sm,
-  },
-  sectionSubtitle: {
-    fontSize: FontSize.md,
-    color: Colors.text.secondary,
-    lineHeight: FontSize.md * 1.45,
-    marginBottom: Spacing.lg,
-  },
-  buttons: {},
-});
+    section: {},
+    sectionTitle: {
+      fontSize: FontSize.xl,
+      fontWeight: FontWeight.bold,
+      color: colors.text.primary,
+      marginBottom: Spacing.sm,
+    },
+    sectionSubtitle: {
+      fontSize: FontSize.md,
+      color: colors.text.secondary,
+      lineHeight: FontSize.md * 1.45,
+      marginBottom: Spacing.lg,
+    },
+    buttons: {},
+  });

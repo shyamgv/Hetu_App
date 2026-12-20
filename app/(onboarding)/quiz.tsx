@@ -9,12 +9,15 @@ import { OnboardingService } from '../../src/services/onboarding.service';
 import { useProfileStore } from '../../src/store/profile.store';
 import { useAuthStore } from '../../src/store/auth.store';
 import { Button } from '../../src/components/ui/Button';
-import { Colors } from '../../src/constants/colors';
+import type { ThemeColors } from '../../src/constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../src/constants/layout';
+import { useTheme, useThemedStyles } from '../../src/hooks/useTheme';
 import type { QuizQuestion } from '../../src/types/api.types';
 
 export default function QuizScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { setPersonality } = useProfileStore();
   const { refreshUser } = useAuthStore();
 
@@ -76,7 +79,7 @@ export default function QuizScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.teal[500]} />
+        <ActivityIndicator size="large" color={colors.teal[500]} />
         <Text style={styles.loadingText}>Preparing your quiz…</Text>
       </View>
     );
@@ -111,6 +114,8 @@ export default function QuizScreen() {
           question={current}
           current={answers[current.id]}
           onAnswer={saveAnswer}
+          styles={styles}
+          colors={colors}
         />
 
         {/* Navigation */}
@@ -146,10 +151,14 @@ function QuestionAnswerBlock({
   question,
   current,
   onAnswer,
+  styles,
+  colors,
 }: {
   question: QuizQuestion;
   current: Record<string, unknown> | undefined;
   onAnswer: (a: Record<string, unknown>) => void;
+  styles: ReturnType<typeof createStyles>;
+  colors: ThemeColors;
 }) {
   const { question_type, options } = question;
   const opts = options as Record<string, unknown>;
@@ -418,8 +427,8 @@ function QuestionAnswerBlock({
       return (
         <View style={styles.sliders}>
           <Text style={styles.hintText}>Allocate 100% total across all three</Text>
-          <View style={[styles.totalBadge, { borderColor: total === 100 ? Colors.teal[500] : Colors.bg.border }]}>
-            <Text style={[styles.totalText, { color: total === 100 ? Colors.teal[400] : Colors.text.secondary }]}>
+          <View style={[styles.totalBadge, { borderColor: total === 100 ? colors.teal[500] : colors.bg.border }]}>
+            <Text style={[styles.totalText, { color: total === 100 ? colors.accent.text : colors.text.secondary }]}>
               {total}% used
             </Text>
           </View>
@@ -471,107 +480,108 @@ function QuestionAnswerBlock({
   }
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg.primary },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.bg.primary },
-  loadingText: { marginTop: Spacing.md, color: Colors.text.secondary },
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg.primary },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg.primary },
+    loadingText: { marginTop: Spacing.md, color: colors.text.secondary },
 
-  progressTrack: { height: 3, backgroundColor: Colors.bg.border },
-  progressFill: { height: 3, backgroundColor: Colors.teal[500] },
+    progressTrack: { height: 3, backgroundColor: colors.bg.border },
+    progressFill: { height: 3, backgroundColor: colors.teal[500] },
 
-  scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
+    scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
 
-  header: { marginBottom: Spacing.xl },
-  stepBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.teal[600] + '30',
-    borderRadius: 99,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
-    marginBottom: Spacing.sm,
-  },
-  stepText: { color: Colors.teal[400], fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
-  category: { fontSize: FontSize.xs, color: Colors.teal[400], fontWeight: FontWeight.bold, letterSpacing: 2, marginBottom: Spacing.sm },
-  question: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.text.primary, lineHeight: 30 },
+    header: { marginBottom: Spacing.xl },
+    stepBadge: {
+      alignSelf: 'flex-start',
+      backgroundColor: colors.accent.softBg,
+      borderRadius: 99,
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 4,
+      marginBottom: Spacing.sm,
+    },
+    stepText: { color: colors.accent.text, fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
+    category: { fontSize: FontSize.xs, color: colors.accent.text, fontWeight: FontWeight.bold, letterSpacing: 2, marginBottom: Spacing.sm },
+    question: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: colors.text.primary, lineHeight: 30 },
 
-  hintText: { fontSize: FontSize.sm, color: Colors.text.tertiary, marginBottom: Spacing.sm, fontStyle: 'italic' },
+    hintText: { fontSize: FontSize.sm, color: colors.text.tertiary, marginBottom: Spacing.sm, fontStyle: 'italic' },
 
-  // ---- Word selection ----
-  chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.lg },
-  chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: 99, backgroundColor: Colors.bg.tertiary, borderWidth: 1, borderColor: Colors.bg.border },
-  chipSelected: { backgroundColor: Colors.teal[600] + '30', borderColor: Colors.teal[500] },
-  chipDisabled: { opacity: 0.4 },
-  chipText: { color: Colors.text.secondary, fontSize: FontSize.sm },
-  chipTextSel: { color: Colors.teal[300], fontWeight: FontWeight.semibold },
-  selectHint: { width: '100%', textAlign: 'center', color: Colors.text.tertiary, fontSize: FontSize.xs, marginTop: Spacing.xs },
+    // ---- Word selection ----
+    chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.lg },
+    chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: 99, backgroundColor: colors.bg.tertiary, borderWidth: 1, borderColor: colors.bg.border },
+    chipSelected: { backgroundColor: colors.accent.softBg, borderColor: colors.teal[500] },
+    chipDisabled: { opacity: 0.4 },
+    chipText: { color: colors.text.secondary, fontSize: FontSize.sm },
+    chipTextSel: { color: colors.accent.text, fontWeight: FontWeight.semibold },
+    selectHint: { width: '100%', textAlign: 'center', color: colors.text.tertiary, fontSize: FontSize.xs, marginTop: Spacing.xs },
 
-  // ---- Option cards (scenario / forced_choice) ----
-  optionList: { gap: Spacing.sm, marginBottom: Spacing.lg },
-  optionCard: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
-    padding: Spacing.md, borderRadius: BorderRadius.md,
-    backgroundColor: Colors.bg.tertiary, borderWidth: 1, borderColor: Colors.bg.border,
-  },
-  optionCardSel: { backgroundColor: Colors.teal[600] + '20', borderColor: Colors.teal[500] },
-  optionKey: {
-    width: 32, height: 32, borderRadius: BorderRadius.sm,
-    backgroundColor: Colors.bg.border, alignItems: 'center', justifyContent: 'center',
-    flexShrink: 0,
-  },
-  optionKeySel: { backgroundColor: Colors.teal[600] },
-  optionKeyText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.text.secondary },
-  optionKeyTextSel: { color: Colors.white },
-  optionLabel: { flex: 1, fontSize: FontSize.md, color: Colors.text.primary, lineHeight: 22 },
-  optionLabelSel: { color: Colors.teal[200] },
+    // ---- Option cards (scenario / forced_choice) ----
+    optionList: { gap: Spacing.sm, marginBottom: Spacing.lg },
+    optionCard: {
+      flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+      padding: Spacing.md, borderRadius: BorderRadius.md,
+      backgroundColor: colors.bg.secondary, borderWidth: 1, borderColor: colors.bg.border,
+    },
+    optionCardSel: { backgroundColor: colors.accent.softBg, borderColor: colors.teal[500] },
+    optionKey: {
+      width: 32, height: 32, borderRadius: BorderRadius.sm,
+      backgroundColor: colors.bg.tertiary, alignItems: 'center', justifyContent: 'center',
+      flexShrink: 0,
+    },
+    optionKeySel: { backgroundColor: colors.teal[600] },
+    optionKeyText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: colors.text.secondary },
+    optionKeyTextSel: { color: colors.white },
+    optionLabel: { flex: 1, fontSize: FontSize.md, color: colors.text.primary, lineHeight: 22 },
+    optionLabelSel: { color: colors.accent.textStrong },
 
-  // ---- Preference rank ----
-  rankBadge: {
-    width: 32, height: 32, borderRadius: 16,
-    backgroundColor: Colors.bg.border, alignItems: 'center', justifyContent: 'center',
-    flexShrink: 0,
-  },
-  rankBadgeSel: { backgroundColor: Colors.teal[600] },
-  rankBadgeText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.text.secondary },
-  rankBadgeTextSel: { color: Colors.white },
+    // ---- Preference rank ----
+    rankBadge: {
+      width: 32, height: 32, borderRadius: 16,
+      backgroundColor: colors.bg.tertiary, alignItems: 'center', justifyContent: 'center',
+      flexShrink: 0,
+    },
+    rankBadgeSel: { backgroundColor: colors.teal[600] },
+    rankBadgeText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: colors.text.secondary },
+    rankBadgeTextSel: { color: colors.white },
 
-  // ---- Image selection ----
-  imageCard: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
-    padding: Spacing.md, borderRadius: BorderRadius.md,
-    backgroundColor: Colors.bg.tertiary, borderWidth: 1, borderColor: Colors.bg.border,
-  },
-  imageCardSel: { backgroundColor: Colors.teal[600] + '20', borderColor: Colors.teal[500] },
-  imageEmoji: { fontSize: 32 },
+    // ---- Image selection ----
+    imageCard: {
+      flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+      padding: Spacing.md, borderRadius: BorderRadius.md,
+      backgroundColor: colors.bg.secondary, borderWidth: 1, borderColor: colors.bg.border,
+    },
+    imageCardSel: { backgroundColor: colors.accent.softBg, borderColor: colors.teal[500] },
+    imageEmoji: { fontSize: 32 },
 
-  // ---- Sliders + allocation ----
-  sliders: { gap: Spacing.lg, marginBottom: Spacing.lg },
-  sliderRow: { gap: Spacing.sm },
-  sliderDim: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: Colors.text.primary },
-  sliderLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  sliderLabel: { fontSize: FontSize.xs, color: Colors.text.tertiary },
-  sliderTrack: { height: 6, backgroundColor: Colors.bg.border, borderRadius: 3, overflow: 'hidden' },
-  sliderFill: { height: 6, backgroundColor: Colors.teal[500] },
-  sliderBtns: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xl },
-  sliderBtnTouch: { padding: Spacing.sm },
-  sliderBtn: { fontSize: FontSize.xxl, color: Colors.teal[400], fontWeight: FontWeight.bold },
-  sliderValue: { fontSize: FontSize.md, color: Colors.text.primary, fontWeight: FontWeight.semibold, minWidth: 48, textAlign: 'center' },
+    // ---- Sliders + allocation ----
+    sliders: { gap: Spacing.lg, marginBottom: Spacing.lg },
+    sliderRow: { gap: Spacing.sm },
+    sliderDim: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: colors.text.primary },
+    sliderLabels: { flexDirection: 'row', justifyContent: 'space-between' },
+    sliderLabel: { fontSize: FontSize.xs, color: colors.text.tertiary },
+    sliderTrack: { height: 6, backgroundColor: colors.bg.border, borderRadius: 3, overflow: 'hidden' },
+    sliderFill: { height: 6, backgroundColor: colors.teal[500] },
+    sliderBtns: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xl },
+    sliderBtnTouch: { padding: Spacing.sm },
+    sliderBtn: { fontSize: FontSize.xxl, color: colors.accent.icon, fontWeight: FontWeight.bold },
+    sliderValue: { fontSize: FontSize.md, color: colors.text.primary, fontWeight: FontWeight.semibold, minWidth: 48, textAlign: 'center' },
 
-  // ---- Time pattern ----
-  timeBlock: { gap: Spacing.sm },
-  timeChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  timeChip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: 99, backgroundColor: Colors.bg.tertiary, borderWidth: 1, borderColor: Colors.bg.border },
-  timeChipSel: { backgroundColor: Colors.teal[600] + '30', borderColor: Colors.teal[500] },
-  timeChipText: { color: Colors.text.secondary, fontSize: FontSize.sm },
-  timeChipTextSel: { color: Colors.teal[300], fontWeight: FontWeight.semibold },
+    // ---- Time pattern ----
+    timeBlock: { gap: Spacing.sm },
+    timeChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+    timeChip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: 99, backgroundColor: colors.bg.tertiary, borderWidth: 1, borderColor: colors.bg.border },
+    timeChipSel: { backgroundColor: colors.accent.softBg, borderColor: colors.teal[500] },
+    timeChipText: { color: colors.text.secondary, fontSize: FontSize.sm },
+    timeChipTextSel: { color: colors.accent.text, fontWeight: FontWeight.semibold },
 
-  // ---- Percentage allocation ----
-  totalBadge: {
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs,
-    borderRadius: 99, borderWidth: 1,
-    marginBottom: Spacing.sm,
-  },
-  totalText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
+    // ---- Percentage allocation ----
+    totalBadge: {
+      alignSelf: 'center',
+      paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs,
+      borderRadius: 99, borderWidth: 1,
+      marginBottom: Spacing.sm,
+    },
+    totalText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
 
-  nav: { flexDirection: 'row', alignItems: 'center', marginTop: Spacing.lg },
-});
+    nav: { flexDirection: 'row', alignItems: 'center', marginTop: Spacing.lg },
+  });

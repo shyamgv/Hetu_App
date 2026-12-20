@@ -8,14 +8,17 @@ import { CheckInTimeModal, showNotificationsDeniedAlert } from './CheckInTimeMod
 import { PressableScale } from '../ui/PressableScale';
 import { showToast } from '../ui/Toast';
 import { haptic } from '../../utils/haptics';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useTheme, useThemedStyles } from '../../hooks/useTheme';
 
 /**
  * Soft, dismissible nudge card shown on Home after the user has had at least one
  * conversation. Dismissing hides it here while keeping the setting in Profile.
  */
 export function DailyCheckInCard() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { loaded, enabled, promptDismissed, hour, minute, enable, dismissPrompt } =
     useDailyCheckInStore(
       useShallow((s) => ({
@@ -56,7 +59,7 @@ export function DailyCheckInCard() {
       <View style={styles.card}>
         <View style={styles.topRow}>
           <View style={styles.iconBadge}>
-            <Ionicons name="notifications-outline" size={20} color={Colors.teal[300]} />
+            <Ionicons name="notifications-outline" size={20} color={colors.accent.icon} />
           </View>
           <View style={styles.copy}>
             <Text style={styles.title}>A gentle daily check-in?</Text>
@@ -70,7 +73,7 @@ export function DailyCheckInCard() {
             accessibilityRole="button"
             accessibilityLabel="Dismiss daily check-in reminder"
           >
-            <Ionicons name="close" size={18} color={Colors.text.tertiary} />
+            <Ionicons name="close" size={18} color={colors.text.tertiary} />
           </TouchableOpacity>
         </View>
 
@@ -103,66 +106,67 @@ export function DailyCheckInCard() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.bg.secondary,
-    borderRadius: BorderRadius.lg,
-    borderWidth: 1,
-    borderColor: Colors.teal[700] + '60',
-    padding: Spacing.md,
-    marginBottom: Spacing.xl,
-    gap: Spacing.md,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.sm,
-  },
-  iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.teal[600] + '28',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  copy: {
-    flex: 1,
-    gap: 3,
-  },
-  title: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.semibold,
-    color: Colors.text.primary,
-  },
-  subtitle: {
-    fontSize: FontSize.sm,
-    color: Colors.text.secondary,
-    lineHeight: 19,
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
-  primaryBtn: {
-    backgroundColor: Colors.teal[600],
-    paddingVertical: Spacing.sm + 2,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.md,
-  },
-  primaryText: {
-    color: Colors.white,
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semibold,
-  },
-  laterBtn: {
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.xs,
-  },
-  laterText: {
-    color: Colors.text.tertiary,
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.medium,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: colors.bg.secondary,
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderColor: colors.accent.softBorder,
+      padding: Spacing.md,
+      marginBottom: Spacing.xl,
+      gap: Spacing.md,
+    },
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: Spacing.sm,
+    },
+    iconBadge: {
+      width: 36,
+      height: 36,
+      borderRadius: BorderRadius.md,
+      backgroundColor: colors.accent.softBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    copy: {
+      flex: 1,
+      gap: 3,
+    },
+    title: {
+      fontSize: FontSize.md,
+      fontWeight: FontWeight.semibold,
+      color: colors.text.primary,
+    },
+    subtitle: {
+      fontSize: FontSize.sm,
+      color: colors.text.secondary,
+      lineHeight: 19,
+    },
+    actions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.md,
+    },
+    primaryBtn: {
+      backgroundColor: colors.teal[600],
+      paddingVertical: Spacing.sm + 2,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.md,
+    },
+    primaryText: {
+      color: colors.white,
+      fontSize: FontSize.sm,
+      fontWeight: FontWeight.semibold,
+    },
+    laterBtn: {
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.xs,
+    },
+    laterText: {
+      color: colors.text.tertiary,
+      fontSize: FontSize.sm,
+      fontWeight: FontWeight.medium,
+    },
+  });

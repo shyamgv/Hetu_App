@@ -8,8 +8,9 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Colors } from '../../constants/colors';
+import type { ThemeColors } from '../../constants/colors';
 import { BorderRadius, FontSize, FontWeight, Spacing } from '../../constants/layout';
+import { useThemedStyles } from '../../hooks/useTheme';
 import {
   PRIVACY_POLICY_SECTIONS,
   PRIVACY_POLICY_SUMMARY,
@@ -25,8 +26,10 @@ import {
 /** How close to the very end counts as having reached it (px); scroll positions are fractional. */
 const END_TOLERANCE = 24;
 
+type Styles = ReturnType<typeof createStyles>;
+
 /** "a **b** c" → "a ", bold "b", " c" */
-function Rich({ text }: { text: string }) {
+function Rich({ text, styles }: { text: string; styles: Styles }) {
   return (
     <>
       {text.split('**').map((part, i) =>
@@ -42,14 +45,14 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-function Block({ block }: { block: PolicyBlock }) {
+function Block({ block, styles }: { block: PolicyBlock; styles: Styles }) {
   switch (block.type) {
     case 'subheading':
       return <Text style={styles.subheading}>{block.text}</Text>;
     case 'paragraph':
       return (
         <Text style={styles.paragraph}>
-          <Rich text={block.text} />
+          <Rich text={block.text} styles={styles} />
         </Text>
       );
     case 'list':
@@ -59,7 +62,7 @@ function Block({ block }: { block: PolicyBlock }) {
             <View key={i} style={styles.listItem}>
               <Text style={styles.bullet}>{'•'}</Text>
               <Text style={styles.listText}>
-                <Rich text={item} />
+                <Rich text={item} styles={styles} />
               </Text>
             </View>
           ))}
@@ -92,6 +95,7 @@ interface PolicyDocumentProps {
 
 /** The privacy policy as a scrolling page. */
 export function PolicyDocument({ onReachedEnd }: PolicyDocumentProps) {
+  const styles = useThemedStyles(createStyles);
   const viewport = useRef(0);
   const content = useRef(0);
   const offset = useRef(0);
@@ -147,7 +151,7 @@ export function PolicyDocument({ onReachedEnd }: PolicyDocumentProps) {
         <View key={section.title}>
           <Text style={styles.heading}>{section.title}</Text>
           {section.blocks.map((block, i) => (
-            <Block key={i} block={block} />
+            <Block key={i} block={block} styles={styles} />
           ))}
         </View>
       ))}
@@ -165,69 +169,70 @@ export function PolicyDocument({ onReachedEnd }: PolicyDocumentProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: Spacing.xl },
-  title: { color: Colors.white, fontSize: FontSize.xxl, fontWeight: FontWeight.bold },
-  updated: { color: Colors.text.tertiary, fontSize: FontSize.sm, marginTop: Spacing.xs, marginBottom: Spacing.md },
-  summary: {
-    backgroundColor: Colors.bg.secondary,
-    borderColor: Colors.bg.border,
-    borderLeftColor: Colors.teal[400],
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-  },
-  summaryTitle: { color: Colors.text.primary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  heading: {
-    color: Colors.white,
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.bold,
-    marginTop: Spacing.xl,
-    marginBottom: Spacing.sm,
-  },
-  subheading: {
-    color: Colors.text.primary,
-    fontSize: FontSize.lg,
-    fontWeight: FontWeight.semibold,
-    marginTop: Spacing.md,
-    marginBottom: Spacing.xs,
-  },
-  paragraph: { color: Colors.text.secondary, fontSize: FontSize.md, lineHeight: 23, marginBottom: Spacing.sm },
-  bold: { color: Colors.text.primary, fontWeight: FontWeight.bold },
-  list: { gap: Spacing.sm, marginBottom: Spacing.sm },
-  listItem: { flexDirection: 'row', gap: Spacing.sm },
-  bullet: { color: Colors.teal[400], fontSize: FontSize.md, lineHeight: 23 },
-  listText: { flex: 1, color: Colors.text.secondary, fontSize: FontSize.md, lineHeight: 23 },
-  notice: {
-    backgroundColor: Colors.bg.secondary,
-    borderColor: Colors.sattva.main,
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.md,
-    marginTop: Spacing.xl,
-    gap: Spacing.sm,
-  },
-  noticeTitle: { color: Colors.sattva.main, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-  noticeText: { color: Colors.text.secondary, fontSize: FontSize.md, lineHeight: 23 },
-  providerCard: {
-    backgroundColor: Colors.bg.secondary,
-    borderColor: Colors.bg.border,
-    borderWidth: 1,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.md,
-  },
-  providerName: { color: Colors.text.primary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  providerLabel: {
-    color: Colors.teal[400],
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.semibold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginTop: Spacing.sm,
-    marginBottom: 2,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    scroll: { flex: 1 },
+    content: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: Spacing.xl },
+    title: { color: colors.text.primary, fontSize: FontSize.xxl, fontWeight: FontWeight.bold },
+    updated: { color: colors.text.tertiary, fontSize: FontSize.sm, marginTop: Spacing.xs, marginBottom: Spacing.md },
+    summary: {
+      backgroundColor: colors.bg.secondary,
+      borderColor: colors.bg.border,
+      borderLeftColor: colors.accent.icon,
+      borderWidth: 1,
+      borderLeftWidth: 3,
+      borderRadius: BorderRadius.sm,
+      padding: Spacing.md,
+      gap: Spacing.sm,
+    },
+    summaryTitle: { color: colors.text.primary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
+    heading: {
+      color: colors.text.primary,
+      fontSize: FontSize.xl,
+      fontWeight: FontWeight.bold,
+      marginTop: Spacing.xl,
+      marginBottom: Spacing.sm,
+    },
+    subheading: {
+      color: colors.text.primary,
+      fontSize: FontSize.lg,
+      fontWeight: FontWeight.semibold,
+      marginTop: Spacing.md,
+      marginBottom: Spacing.xs,
+    },
+    paragraph: { color: colors.text.secondary, fontSize: FontSize.md, lineHeight: 23, marginBottom: Spacing.sm },
+    bold: { color: colors.text.primary, fontWeight: FontWeight.bold },
+    list: { gap: Spacing.sm, marginBottom: Spacing.sm },
+    listItem: { flexDirection: 'row', gap: Spacing.sm },
+    bullet: { color: colors.accent.icon, fontSize: FontSize.md, lineHeight: 23 },
+    listText: { flex: 1, color: colors.text.secondary, fontSize: FontSize.md, lineHeight: 23 },
+    notice: {
+      backgroundColor: colors.bg.secondary,
+      borderColor: colors.sattva.main,
+      borderWidth: 1,
+      borderLeftWidth: 3,
+      borderRadius: BorderRadius.sm,
+      padding: Spacing.md,
+      marginTop: Spacing.xl,
+      gap: Spacing.sm,
+    },
+    noticeTitle: { color: colors.sattva.main, fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+    noticeText: { color: colors.text.secondary, fontSize: FontSize.md, lineHeight: 23 },
+    providerCard: {
+      backgroundColor: colors.bg.secondary,
+      borderColor: colors.bg.border,
+      borderWidth: 1,
+      borderRadius: BorderRadius.sm,
+      padding: Spacing.md,
+    },
+    providerName: { color: colors.text.primary, fontSize: FontSize.md, fontWeight: FontWeight.bold },
+    providerLabel: {
+      color: colors.accent.text,
+      fontSize: FontSize.xs,
+      fontWeight: FontWeight.semibold,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+      marginTop: Spacing.sm,
+      marginBottom: 2,
+    },
+  });
